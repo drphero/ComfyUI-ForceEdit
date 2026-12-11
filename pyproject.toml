@@ -17,7 +17,7 @@ Documentation = "https://github.com/drphero/ComfyUI-ForceEdit#readme"
 
 [tool.comfy]
 PublisherId = "drphero"
-DisplayName = "ForceEdit"
+DisplayName = "ComfyUI-ForceEdit"
 Icon = ""
 requires-comfyui = ">=0.48.2"
 includes = []
