@@ -159,7 +159,12 @@ def _comfy_node_ids():
     return ids
 
 
+WIDGET_TYPES = {"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"}
+
+
 def test_example_workflows_are_wired_to_real_nodes():
+    """They must be UI-format workflows (the templates menu can't open API-format files), wired consistently,
+    with our nodes' slots and widget values matching their schemas."""
     known = _comfy_node_ids()
     ours = {name: (chain_node if name == "ForceEditMultiTurnSampler" else lora_node if name == "ForceEditLoraLoader"
                    else pab_nodes) for name in ALL_NODES}
@@ -167,23 +172,35 @@ def test_example_workflows_are_wired_to_real_nodes():
     assert paths
     for path in paths:
         wf = json.loads(path.read_text())
-        for node_id, node in wf.items():
-            kind = node["class_type"]
-            assert kind in known or kind in ours, f"{path.name}#{node_id}: unknown node {kind}"
-            for value in node["inputs"].values():
-                if isinstance(value, list):
-                    assert value[0] in wf, f"{path.name}#{node_id}: link to missing node {value[0]}"
-            if kind in ours:
-                schema = getattr(ours[kind], kind).define_schema()
-                names = {i.id for i in schema.inputs}
-                required = {i.id for i in schema.inputs if not i.optional}
-                assert set(node["inputs"]) <= names, f"{path.name}#{node_id}: {set(node['inputs']) - names}"
-                assert required <= set(node["inputs"]), f"{path.name}#{node_id}: missing {required - set(node['inputs'])}"
-            for value in node["inputs"].values():
-                if isinstance(value, list) and wf[value[0]]["class_type"] in ours:
-                    src = wf[value[0]]["class_type"]
-                    n_out = len(getattr(ours[src], src).define_schema().outputs)
-                    assert value[1] < n_out, f"{path.name}#{node_id}: {src} has no output {value[1]}"
+        assert isinstance(wf.get("nodes"), list) and isinstance(wf.get("links"), list), f"{path.name}: not UI format"
+        nodes = {n["id"]: n for n in wf["nodes"]}
+        for n in nodes.values():
+            assert n["type"] in known or n["type"] in ours, f"{path.name}#{n['id']}: unknown node {n['type']}"
+        for link_id, src, src_slot, dst, dst_slot, kind in wf["links"]:
+            assert nodes[dst]["inputs"][dst_slot]["link"] == link_id, f"{path.name}: link {link_id} not on its input"
+            assert link_id in nodes[src]["outputs"][src_slot]["links"], f"{path.name}: link {link_id} not on its output"
+            assert nodes[src]["outputs"][src_slot]["type"] == kind, f"{path.name}: link {link_id} type mismatch"
+        for n in nodes.values():
+            if n["type"] not in ours:
+                continue
+            schema = getattr(ours[n["type"]], n["type"]).define_schema()
+            widgets = [i for i in schema.inputs if i.get_io_type() in WIDGET_TYPES]
+            slots = [i.id for i in schema.inputs if i.get_io_type() not in WIDGET_TYPES]
+            expected_values = len(widgets) + sum(bool(getattr(i, "control_after_generate", False)) for i in widgets)
+            assert [s["name"] for s in n["inputs"]] == slots, f"{path.name}#{n['id']}: slots"
+            assert len(n["outputs"]) == len(schema.outputs), f"{path.name}#{n['id']}: outputs"
+            assert len(n["widgets_values"]) == expected_values, f"{path.name}#{n['id']}: widget values"
+
+
+def test_every_backbone_has_a_chain_and_a_per_turn_workflow():
+    stems = {p.stem for p in (Path(__file__).parent.parent / "example_workflows").glob("*.json")}
+    chains = {s[:-len("_chain")] for s in stems if s.endswith("_chain")}
+    per_turn = {s[:-len("_per_turn")] for s in stems if s.endswith("_per_turn")}
+    assert len(chains) == 8 and chains == per_turn
+    for backbone in per_turn:
+        wf = json.loads((Path(__file__).parent.parent / "example_workflows" / f"{backbone}_per_turn.json").read_text())
+        commits = [n for n in wf["nodes"] if n["type"] == "ForceEditPABCommit"]
+        assert len(wf["groups"]) == len(commits) >= 2, f"{backbone}: one titled group per turn"
 
 
 class ExplodingVAE:

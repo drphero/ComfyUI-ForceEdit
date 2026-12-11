@@ -57,7 +57,7 @@ pip install -r ComfyUI-ForceEdit/requirements.txt
 
 ## Example workflows
 
-`example_workflows/` holds one chain per backbone plus two hand-wired per-turn graphs (FLUX.2-klein, and Qwen-Image-Edit-2511 wired with an empty-VAE encoder plus ReferenceLatent). They use the model files from ComfyUI's official templates for each backbone. Drag a file onto the canvas, and set `source.png` to your image. Regenerate them with `python scripts/build_example_workflows.py`.
+`example_workflows/` holds two workflows per backbone: `<backbone>_chain` runs the whole chain in one Multi-Turn Sampler, and `<backbone>_per_turn` wires each turn by hand (one titled group per turn) with that backbone's own edit conditioning, so you can inspect, mask or change a turn. The per-turn graphs show each wiring from the table above: ReferenceLatent for the FLUX family, an encoder without a VAE plus ReferenceLatent for Qwen-Image-Edit-2511 and JoyAI, Set Reference Latent for Qwen-Image-2.1 and Fibo 2.0, and HiDream-O1 Reference Images into SenseNova Conditioning for SenseNova. They use the model files from ComfyUI's official templates for each backbone. Open them from the Templates menu (under Extensions → ComfyUI-ForceEdit) or drag a file onto the canvas, then set `source.png` to your image. To regenerate them, run `python scripts/build_example_workflows.py <ComfyUI URL>` against a running ComfyUI with this pack installed; it reads widget order from `/object_info`.
 
 ## Tests
 

@@ -1,112 +1,345 @@
 {
-  "1": {
-    "class_type": "UNETLoader",
-    "inputs": {
-      "unet_name": "fibo2_edit_turbo_int8_convrot.safetensors",
-      "weight_dtype": "default"
-    },
-    "_meta": {
-      "title": "UNETLoader"
-    }
-  },
-  "2": {
-    "class_type": "ForceEditLoraLoader",
-    "inputs": {
-      "model": [
-        "1",
+  "last_node_id": 7,
+  "last_link_id": 6,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "UNETLoader",
+      "pos": [
+        0,
         0
       ],
-      "lora_name": "none",
-      "hf_source": "ming0531/ForceEdit/fibo_20_edit_turbo",
-      "strength": 0.75
+      "size": [
+        360,
+        138
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UNETLoader"
+      },
+      "widgets_values": [
+        "fibo2_edit_turbo_int8_convrot.safetensors",
+        "default"
+      ]
     },
-    "_meta": {
-      "title": "ForceEdit DSF LoRA"
-    }
-  },
-  "3": {
-    "class_type": "CLIPLoader",
-    "inputs": {
-      "clip_name": "qwen3vl_4b_bf16.safetensors",
-      "type": "fibo2",
-      "device": "default"
+    {
+      "id": 3,
+      "type": "CLIPLoader",
+      "pos": [
+        0,
+        198
+      ],
+      "size": [
+        360,
+        164
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "CLIPLoader"
+      },
+      "widgets_values": [
+        "qwen3vl_4b_bf16.safetensors",
+        "fibo2",
+        "default"
+      ]
     },
-    "_meta": {
-      "title": "CLIPLoader"
-    }
-  },
-  "4": {
-    "class_type": "VAELoader",
-    "inputs": {
-      "vae_name": "flux2-vae.safetensors"
+    {
+      "id": 4,
+      "type": "VAELoader",
+      "pos": [
+        0,
+        422
+      ],
+      "size": [
+        360,
+        112
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "VAELoader"
+      },
+      "widgets_values": [
+        "flux2-vae.safetensors"
+      ]
     },
-    "_meta": {
-      "title": "VAELoader"
-    }
-  },
-  "5": {
-    "class_type": "LoadImage",
-    "inputs": {
-      "image": "source.png"
-    },
-    "_meta": {
+    {
+      "id": 5,
+      "type": "LoadImage",
+      "pos": [
+        0,
+        594
+      ],
+      "size": [
+        360,
+        370
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "source.png",
+        "image"
+      ],
       "title": "Source image"
-    }
-  },
-  "6": {
-    "class_type": "ForceEditMultiTurnSampler",
-    "inputs": {
-      "model": [
-        "2",
-        0
-      ],
-      "clip": [
-        "3",
-        0
-      ],
-      "vae": [
-        "4",
-        0
-      ],
-      "image": [
-        "5",
-        0
-      ],
-      "instructions": "Add a small potted fern on the wooden side table.\nKeep the image as is.\nChange the throw pillow on the sofa to warm terracotta linen.\nKeep the image as is.\nRemove the coffee mug from the table.",
-      "seed": 42,
-      "megapixels": 1.0,
-      "output": "all turns",
-      "guidance": 2.5,
-      "steps": 4,
-      "cfg": 1.0,
-      "sampler_name": "euler",
-      "scheduler": "simple",
-      "lambda_anchor": 0.9,
-      "detector": "lab",
-      "passing": "pixel",
-      "adaptive_lambda": false,
-      "soft_mask": false,
-      "de_thresh": 8.5,
-      "dilate_px": 24,
-      "feather_px": 21,
-      "global_area_thresh": 0.55,
-      "global_med_de_thresh": 14.0
     },
-    "_meta": {
-      "title": "ForceEditMultiTurnSampler"
-    }
-  },
-  "7": {
-    "class_type": "SaveImage",
-    "inputs": {
-      "images": [
-        "6",
+    {
+      "id": 2,
+      "type": "ForceEditLoraLoader",
+      "pos": [
+        420,
         0
       ],
-      "filename_prefix": "forceedit/fibo2_edit_turbo_chain"
+      "size": [
+        360,
+        190
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ForceEditLoraLoader"
+      },
+      "widgets_values": [
+        "none",
+        "ming0531/ForceEdit/fibo_20_edit_turbo",
+        0.75
+      ],
+      "title": "ForceEdit DSF LoRA"
     },
-    "_meta": {
-      "title": "SaveImage"
+    {
+      "id": 6,
+      "type": "ForceEditMultiTurnSampler",
+      "pos": [
+        840,
+        0
+      ],
+      "size": [
+        360,
+        896
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 2
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "link": 3
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 4
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            6
+          ]
+        },
+        {
+          "name": "pab",
+          "type": "FORCEEDIT_PAB",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ForceEditMultiTurnSampler"
+      },
+      "widgets_values": [
+        "Add a small potted fern on the wooden side table.\nKeep the image as is.\nChange the throw pillow on the sofa to warm terracotta linen.\nKeep the image as is.\nRemove the coffee mug from the table.",
+        42,
+        "fixed",
+        4,
+        1.0,
+        "euler",
+        "simple",
+        2.5,
+        1.0,
+        "all turns",
+        0.9,
+        "lab",
+        "pixel",
+        false,
+        false,
+        8.5,
+        24,
+        21,
+        0.55,
+        14.0
+      ]
+    },
+    {
+      "id": 7,
+      "type": "SaveImage",
+      "pos": [
+        1260,
+        0
+      ],
+      "size": [
+        360,
+        138
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 6
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "forceedit/fibo2_edit_turbo_chain"
+      ]
     }
-  }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      6,
+      0,
+      "MODEL"
+    ],
+    [
+      3,
+      3,
+      0,
+      6,
+      1,
+      "CLIP"
+    ],
+    [
+      4,
+      4,
+      0,
+      6,
+      2,
+      "VAE"
+    ],
+    [
+      5,
+      5,
+      0,
+      6,
+      3,
+      "IMAGE"
+    ],
+    [
+      6,
+      6,
+      0,
+      7,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
 }

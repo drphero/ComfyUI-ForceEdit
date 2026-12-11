@@ -1,13 +1,159 @@
 #!/usr/bin/env python3
-"""Write example_workflows/*.json (ComfyUI API format; drag one onto the canvas to load it).
+"""Write example_workflows/*.json as UI-format workflows, which ComfyUI's templates menu opens.
 
-Model filenames, steps, CFG and model patches follow each backbone's official ComfyUI template.
-DSF LoRAs come from Hugging Face ming0531/ForceEdit/<backbone>.
+Usage: python scripts/build_example_workflows.py [http://127.0.0.1:8188 | object_info.json]
+
+Widget order comes from a running ComfyUI's /object_info (with this node pack installed), or a saved
+copy of it. Model filenames, steps, CFG and model patches follow each backbone's official ComfyUI
+template. DSF LoRAs come from Hugging Face ming0531/ForceEdit/<backbone>.
 """
 import json
+import sys
+import urllib.request
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "example_workflows"
+WIDGET_TYPES = {"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"}
+OBJECT_INFO = {}
+
+
+def load_object_info(source):
+    if source.startswith("http"):
+        with urllib.request.urlopen(source.rstrip("/") + "/object_info") as r:
+            return json.load(r)
+    return json.loads(Path(source).read_text())
+
+
+def node_inputs(class_type):
+    """[(name, spec, options)] in the order ComfyUI defines them: required, then optional."""
+    info = OBJECT_INFO[class_type]
+    order = info.get("input_order") or {sec: list(info["input"].get(sec, {})) for sec in ("required", "optional")}
+    out = []
+    for section in ("required", "optional"):
+        for name in order.get(section, []):
+            spec = info["input"][section][name]
+            out.append((name, spec[0], spec[1] if len(spec) > 1 else {}))
+    return out
+
+
+def is_widget(spec, options):
+    return (isinstance(spec, list) or spec in WIDGET_TYPES) and not options.get("forceInput")
+
+
+def default_value(spec, options):
+    if "default" in options:
+        return options["default"]
+    if isinstance(spec, list):
+        return spec[0] if spec else None
+    if spec == "COMBO":
+        return (options.get("options") or [None])[0]
+    return {"INT": 0, "FLOAT": 0.0, "STRING": "", "BOOLEAN": False}[spec]
+
+
+def to_ui(api, lanes=None, lane_titles=None):
+    """API-format graph -> UI-format workflow.
+
+    Nodes are laid out left to right by dependency depth within their lane; lane 0 (loaders, setup) is the top
+    row and each further lane (one per turn) is a row below it, framed by a titled group.
+    """
+    lanes = lanes or {}
+    depth = {}
+
+    def node_depth(nid):
+        if nid not in depth:
+            ups = [v[0] for v in api[nid]["inputs"].values() if isinstance(v, list)]
+            depth[nid] = 1 + max((node_depth(u) for u in ups), default=-1)
+        return depth[nid]
+
+    for nid in api:
+        node_depth(nid)
+    nodes, links, placed = {}, [], {}  # placed[lane] = [(nid, column, height)]
+    lane_of = {nid: lanes.get(nid, 0) for nid in api}
+    column = {}
+
+    def lane_column(nid):
+        """Depth counting only links from the same lane, so every row starts at the left edge."""
+        if nid not in column:
+            ups = [v[0] for v in api[nid]["inputs"].values() if isinstance(v, list) and lane_of[v[0]] == lane_of[nid]]
+            column[nid] = 1 + max((lane_column(u) for u in ups), default=-1)
+        return column[nid]
+    for order, nid in enumerate(sorted(api, key=lambda n: (depth[n], int(n)))):
+        node = api[nid]
+        kind = node["class_type"]
+        slots, widgets = [], []
+
+        def add_input(name, spec, options):
+            value = node["inputs"].get(name)
+            if isinstance(value, list) or not is_widget(spec, options):
+                slots.append({"name": name, "type": spec if isinstance(spec, str) else "COMBO", "link": None,
+                              "_src": value if isinstance(value, list) else None})
+                return
+            widgets.append(default_value(spec, options) if value is None else value)
+            if options.get("control_after_generate"):
+                widgets.append("fixed")
+            if options.get("image_upload"):
+                widgets.append("image")
+
+        for name, spec, options in node_inputs(kind):
+            if spec == "COMFY_AUTOGROW_V3":
+                # Growable slot lists (e.g. images.image_1, images.image_2, ...): the connected ones, then one free
+                # slot, as the frontend keeps them.
+                template = options["template"]
+                (sub_spec, _), = template["input"]["required"].values()
+                names = template.get("names") or [f"{template['prefix']}{i}" for i in range(template["max"])]
+                used = [n for n in names if f"{name}.{n}" in node["inputs"]]
+                free = [n for n in names if n not in used][:1]
+                for sub in used + free:
+                    add_input(f"{name}.{sub}", sub_spec, {})
+            elif spec == "COMFY_DYNAMICCOMBO_V3":
+                # A dropdown whose choice adds inputs, serialized as `name` plus `name.<input>`.
+                choice = node["inputs"].get(name, options["options"][0]["key"])
+                widgets.append(choice)
+                chosen = next(o for o in options["options"] if o["key"] == choice)
+                for section in ("required", "optional"):
+                    for sub, sub_spec in chosen["inputs"].get(section, {}).items():
+                        add_input(f"{name}.{sub}", sub_spec[0], sub_spec[1] if len(sub_spec) > 1 else {})
+            else:
+                add_input(name, spec, options)
+        info = OBJECT_INFO[kind]
+        outputs = [{"name": n, "type": t, "links": []} for n, t in zip(info["output_name"], info["output"])]
+        multiline = any(isinstance(w, str) and "\n" in w for w in widgets)
+        height = 370 if kind == "LoadImage" else 60 + 26 * (len(slots) + len(widgets) + len(outputs)) + (160 if multiline else 0)
+        lane = lane_of[nid]
+        placed.setdefault(lane, []).append((nid, lane_column(nid), height))
+        nodes[nid] = {"id": int(nid), "type": kind, "pos": [0, 0], "size": [360, height], "flags": {}, "order": order,
+                      "mode": 0, "inputs": slots, "outputs": outputs,
+                      "properties": {"Node name for S&R": kind}, "widgets_values": widgets}
+        if node["_meta"]["title"] != kind:
+            nodes[nid]["title"] = node["_meta"]["title"]
+    for nid, node in nodes.items():
+        for slot_index, slot in enumerate(node["inputs"]):
+            src = slot.pop("_src")
+            if not isinstance(src, list):
+                continue
+            link_id = len(links) + 1
+            src_node = nodes[src[0]]
+            slot["link"] = link_id
+            src_node["outputs"][src[1]]["links"].append(link_id)
+            links.append([link_id, src_node["id"], src[1], node["id"], slot_index, slot["type"]])
+    for node in nodes.values():
+        for out in node["outputs"]:
+            out["links"] = out["links"] or None
+    groups, lane_y = [], 0
+    for lane in sorted(placed):
+        column_y, bottom, right = {}, lane_y, 0
+        for nid, column, height in placed[lane]:
+            x, y = column * 420, column_y.get(column, lane_y)
+            column_y[column] = y + height + 60
+            nodes[nid]["pos"] = [x, y]
+            bottom, right = max(bottom, y + height), max(right, x + 360)
+        if lane and lane_titles:
+            groups.append({"id": len(groups) + 1, "title": lane_titles.get(lane, f"Turn {lane}"),
+                           "bounding": [-30, lane_y - 80, right + 60, bottom - lane_y + 110],
+                           "color": "#3f789e", "font_size": 24, "flags": {}})
+        lane_y = bottom + 160
+    return {"last_node_id": max(int(n) for n in api), "last_link_id": len(links), "nodes": list(nodes.values()),
+            "links": links, "groups": groups, "config": {}, "extra": {}, "version": 0.4}
 
 # examples/example_chain.json from ForceEdit: local edits with keep turns in between.
 CHAIN = "\n".join([
@@ -25,27 +171,77 @@ PAB = dict(lambda_anchor=0.9, detector="lab", passing="pixel", adaptive_lambda=F
 class Graph:
     def __init__(self):
         self.nodes = {}
+        self.lanes = {}  # node id -> layout row; 0 is setup, n is turn n
+        self.lane = 0
+        self.lane_titles = {}
 
     def add(self, class_type, title=None, **inputs):
         node_id = str(len(self.nodes) + 1)
         self.nodes[node_id] = {"class_type": class_type, "inputs": inputs, "_meta": {"title": title or class_type}}
+        self.lanes[node_id] = self.lane
         return node_id
 
     def write(self, name):
         OUT.mkdir(exist_ok=True)
-        (OUT / f"{name}.json").write_text(json.dumps(self.nodes, indent=2) + "\n")
+        (OUT / f"{name}.json").write_text(json.dumps(to_ui(self.nodes, self.lanes, self.lane_titles), indent=2) + "\n")
 
 
-def loaders(g, unet, clip, clip_type, vae, lora):
-    model = [g.add("UNETLoader", unet_name=unet, weight_dtype="default"), 0]
-    model = [g.add("ForceEditLoraLoader", "ForceEdit DSF LoRA", model=model, lora_name="none",
-                   hf_source=f"ming0531/ForceEdit/{lora}", strength=0.75), 0]
+def lora(g, model, subfolder):
+    return [g.add("ForceEditLoraLoader", "ForceEdit DSF LoRA", model=model, lora_name="none",
+                  hf_source=f"ming0531/ForceEdit/{subfolder}", strength=0.75), 0]
+
+
+def standard_loaders(g, unet, clip, clip_type, vae, lora_subfolder):
+    model = lora(g, [g.add("UNETLoader", unet_name=unet, weight_dtype="default"), 0], lora_subfolder)
     clip = [g.add("CLIPLoader", clip_name=clip, type=clip_type, device="default"), 0]
-    vae = [g.add("VAELoader", vae_name=vae), 0]
-    return model, clip, vae
+    return model, clip, [g.add("VAELoader", vae_name=vae), 0]
 
 
-def chain(name, model, clip, vae, g, megapixels=1.0, **sampling):
+def load_backbone(g, key):
+    """(model, clip, vae) for a backbone, with the DSF LoRA and its template's model patches."""
+    if key == "flux2_klein_4b":
+        return standard_loaders(g, "flux-2-klein-4b-fp8.safetensors", "qwen_3_4b.safetensors", "flux2",
+                                "flux2-vae.safetensors", "flux2_klein_4b")
+    if key == "flux3_klein":
+        return standard_loaders(g, "flux3-image-klein-int8-convrot.safetensors", "qwen3vl_4b_int8_convrot.safetensors",
+                                "flux3", "flux2-vae.safetensors", "flux3_image_klein")
+    if key == "flux1_kontext":
+        model = lora(g, [g.add("UNETLoader", unet_name="flux1-dev-kontext_fp8_scaled.safetensors",
+                               weight_dtype="default"), 0], "flux1_kontext_dev")
+        clip = [g.add("DualCLIPLoader", clip_name1="clip_l.safetensors",
+                      clip_name2="t5xxl_fp8_e4m3fn_scaled.safetensors", type="flux", device="default"), 0]
+        return model, clip, [g.add("VAELoader", vae_name="ae.safetensors"), 0]
+    if key == "fibo2_edit_turbo":
+        return standard_loaders(g, "fibo2_edit_turbo_int8_convrot.safetensors", "qwen3vl_4b_bf16.safetensors", "fibo2",
+                                "flux2-vae.safetensors", "fibo_20_edit_turbo")
+    if key == "qwen_image_edit_2511":
+        model, clip, vae = standard_loaders(g, "qwen_image_edit_2511_fp8mixed.safetensors",
+                                            "qwen_2.5_vl_7b_fp8_scaled.safetensors", "qwen_image",
+                                            "qwen_image_vae.safetensors", "qwen_image_edit_2511")
+        model = [g.add("ModelSamplingAuraFlow", model=model, shift=3.1), 0]
+        return [g.add("CFGNorm", model=model, strength=1.0), 0], clip, vae
+    if key == "qwen_image_21":
+        model, clip, vae = standard_loaders(g, "qwen_image_2.1_int8_convrot.safetensors",
+                                            "qwen3vl_8b_int8_convrot.safetensors", "qwen_image",
+                                            "qwen_image_2.1_vae_bf16.safetensors", "qwen_image_21_turbo")
+        return [g.add("QwenImage21Cache", model=model, device="auto", dtype="default"), 0], clip, vae
+    if key == "joyai_image_edit":
+        model, clip, vae = standard_loaders(g, "joyai_image_edit_int8_convrot.safetensors",
+                                            "qwen3vl_8b_joyimage_edit_int8_convrot.safetensors", "joyimage",
+                                            "wan_2.1_vae.safetensors", "joyai_image_edit")
+        return [g.add("CFGNorm", model=model, strength=1.0), 0], clip, vae
+    if key == "sensenova_u16":
+        ckpt = g.add("CheckpointLoaderSimple", ckpt_name="sensenova_u1.6_8b_mot_int8_convrot.safetensors")
+        model = [g.add("LoraLoaderModelOnly", "SenseNova 8-step LoRA", model=[ckpt, 0],
+                       lora_name="sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors", strength_model=1.0), 0]
+        return lora(g, model, "sensenova_u16_8b"), [ckpt, 1], [ckpt, 2]
+    raise KeyError(key)
+
+
+def chain(name, key, megapixels=1.0, **sampling):
+    """The whole chain in one ForceEdit Multi-Turn Sampler."""
+    g = Graph()
+    model, clip, vae = load_backbone(g, key)
     image = [g.add("LoadImage", "Source image", image="source.png"), 0]
     out = g.add("ForceEditMultiTurnSampler", model=model, clip=clip, vae=vae, image=image, instructions=CHAIN,
                 seed=42, megapixels=megapixels, output="all turns", **{**dict(guidance=2.5), **sampling}, **PAB)
@@ -53,138 +249,159 @@ def chain(name, model, clip, vae, g, megapixels=1.0, **sampling):
     g.write(name)
 
 
-def flux2_klein_4b_chain():
+def ksampler(steps, cfg, scheduler="simple"):
+    def sample(g, model, turn, positive, negative, latent):
+        return g.add("KSampler", f"Turn {turn}: sample", model=model, seed=42 + 1009 * (turn - 1), steps=steps,
+                     cfg=cfg, sampler_name="euler", scheduler=scheduler, positive=positive, negative=negative,
+                     latent_image=latent, denoise=1.0)
+    return sample
+
+
+def per_turn(name, key, turns, encode, sample, megapixels=1.0):
+    """One hand-wired block per turn: PAB Blend -> the backbone's own edit conditioning -> sample -> decode ->
+    PAB Commit, so each turn can be inspected, masked or changed. encode(g, clip, vae, turn, prompt, blended)
+    returns (positive, negative); blended outputs are the reference latent (0) and reference image (1)."""
     g = Graph()
-    model, clip, vae = loaders(g, "flux-2-klein-4b-fp8.safetensors", "qwen_3_4b.safetensors", "flux2",
-                               "flux2-vae.safetensors", "flux2_klein_4b")
-    chain("flux2_klein_4b_chain", model, clip, vae, g, steps=4, cfg=1.0, sampler_name="euler", scheduler="flux2")
-
-
-def flux3_klein_chain():
-    g = Graph()
-    model, clip, vae = loaders(g, "flux3-image-klein-int8-convrot.safetensors", "qwen3vl_4b_int8_convrot.safetensors",
-                               "flux3", "flux2-vae.safetensors", "flux3_image_klein")
-    chain("flux3_klein_chain", model, clip, vae, g, steps=16, cfg=1.0, sampler_name="euler", scheduler="simple")
-
-
-def kontext_chain():
-    g = Graph()
-    model = [g.add("UNETLoader", unet_name="flux1-dev-kontext_fp8_scaled.safetensors", weight_dtype="default"), 0]
-    model = [g.add("ForceEditLoraLoader", "ForceEdit DSF LoRA", model=model, lora_name="none",
-                   hf_source="ming0531/ForceEdit/flux1_kontext_dev", strength=0.75), 0]
-    clip = [g.add("DualCLIPLoader", clip_name1="clip_l.safetensors", clip_name2="t5xxl_fp8_e4m3fn_scaled.safetensors",
-                  type="flux", device="default"), 0]
-    vae = [g.add("VAELoader", vae_name="ae.safetensors"), 0]
-    chain("flux1_kontext_chain", model, clip, vae, g, steps=20, cfg=1.0, sampler_name="euler", scheduler="simple",
-          guidance=2.5)
-
-
-def fibo2_chain():
-    g = Graph()
-    model, clip, vae = loaders(g, "fibo2_edit_turbo_int8_convrot.safetensors", "qwen3vl_4b_bf16.safetensors", "fibo2",
-                               "flux2-vae.safetensors", "fibo_20_edit_turbo")
-    chain("fibo2_edit_turbo_chain", model, clip, vae, g, steps=4, cfg=1.0, sampler_name="euler", scheduler="simple")
-
-
-def qwen_image_edit_2511_chain():
-    g = Graph()
-    model, clip, vae = loaders(g, "qwen_image_edit_2511_fp8mixed.safetensors", "qwen_2.5_vl_7b_fp8_scaled.safetensors",
-                               "qwen_image", "qwen_image_vae.safetensors", "qwen_image_edit_2511")
-    model = [g.add("ModelSamplingAuraFlow", model=model, shift=3.1), 0]
-    model = [g.add("CFGNorm", model=model, strength=1.0), 0]
-    chain("qwen_image_edit_2511_chain", model, clip, vae, g, steps=40, cfg=4.0, sampler_name="euler", scheduler="simple")
-
-
-def qwen_image_21_chain():
-    g = Graph()
-    model, clip, vae = loaders(g, "qwen_image_2.1_int8_convrot.safetensors", "qwen3vl_8b_int8_convrot.safetensors",
-                               "qwen_image", "qwen_image_2.1_vae_bf16.safetensors", "qwen_image_21_turbo")
-    model = [g.add("QwenImage21Cache", model=model, device="auto", dtype="default"), 0]
-    chain("qwen_image_21_chain", model, clip, vae, g, steps=25, cfg=1.0, sampler_name="euler", scheduler="simple")
-
-
-def joyai_chain():
-    g = Graph()
-    model, clip, vae = loaders(g, "joyai_image_edit_int8_convrot.safetensors",
-                               "qwen3vl_8b_joyimage_edit_int8_convrot.safetensors", "joyimage",
-                               "wan_2.1_vae.safetensors", "joyai_image_edit")
-    model = [g.add("CFGNorm", model=model, strength=1.0), 0]
-    chain("joyai_image_edit_chain", model, clip, vae, g, steps=40, cfg=4.0, sampler_name="euler", scheduler="normal")
-
-
-def sensenova_u16_chain():
-    g = Graph()
-    ckpt = g.add("CheckpointLoaderSimple", ckpt_name="sensenova_u1.6_8b_mot_int8_convrot.safetensors")
-    model = [g.add("LoraLoaderModelOnly", "SenseNova 8-step LoRA", model=[ckpt, 0],
-                   lora_name="sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors", strength_model=1.0), 0]
-    model = [g.add("ForceEditLoraLoader", "ForceEdit DSF LoRA", model=model, lora_name="none",
-                   hf_source="ming0531/ForceEdit/sensenova_u16_8b", strength=0.75), 0]
-    # SenseNova/HiDream-O1 is trained at about 4 megapixels, as its template uses.
-    chain("sensenova_u16_chain", model, [ckpt, 1], [ckpt, 2], g, megapixels=4.0, steps=8, cfg=1.0,
-          sampler_name="euler", scheduler="simple")
-
-
-def flux2_klein_4b_per_turn():
-    """Three turns wired by hand: Blend -> ReferenceLatent -> Flux2Scheduler sampling -> decode -> Commit."""
-    g = Graph()
-    model, clip, vae = loaders(g, "flux-2-klein-4b-fp8.safetensors", "qwen_3_4b.safetensors", "flux2",
-                               "flux2-vae.safetensors", "flux2_klein_4b")
+    model, clip, vae = load_backbone(g, key)
     image = [g.add("LoadImage", "Source image", image="source.png"), 0]
-    init = g.add("ForceEditPABInit", model=model, image=image, vae=vae, megapixels=1.0, **PAB)
-    pab = [init, 0]
-    sampler = [g.add("KSamplerSelect", sampler_name="euler"), 0]
-    sigmas = [g.add("Flux2Scheduler", steps=4, width=1024, height=1024), 0]
-    negative = [g.add("CLIPTextEncode", "Negative (unused at cfg 1)", text="", clip=clip), 0]
-    for turn, prompt in enumerate(CHAIN.splitlines()[:3], start=1):
+    pab = [g.add("ForceEditPABInit", model=model, image=image, vae=vae, megapixels=megapixels, **PAB), 0]
+    for turn, prompt in enumerate(turns, start=1):
+        g.lane = turn
+        g.lane_titles[turn] = f"Turn {turn}: {prompt}"
         blended = g.add("ForceEditPABBlend", f"Turn {turn}: PAB Blend", pab=pab)
-        text = [g.add("CLIPTextEncode", f"Turn {turn}: instruction", text=prompt, clip=clip), 0]
-        pos = [g.add("ReferenceLatent", conditioning=text, latent=[blended, 0]), 0]
-        neg = [g.add("ReferenceLatent", conditioning=negative, latent=[blended, 0]), 0]
-        guider = [g.add("CFGGuider", model=model, positive=pos, negative=neg, cfg=1.0), 0]
-        noise = [g.add("RandomNoise", noise_seed=42 + 1009 * (turn - 1)), 0]
-        sampled = g.add("SamplerCustomAdvanced", noise=noise, guider=guider, sampler=sampler, sigmas=sigmas,
-                        latent_image=[blended, 0])
+        positive, negative = encode(g, clip, vae, turn, prompt, blended)
+        sampled = sample(g, model, turn, positive, negative, [blended, 0])
         decoded = [g.add("VAEDecode", samples=[sampled, 0], vae=vae), 0]
         commit = g.add("ForceEditPABCommit", f"Turn {turn}: PAB Commit", pab=pab, image=decoded,
                        latent=[sampled, 0], vae=vae)
         g.add("ForceEditPABPreview", f"Turn {turn}: committed edit", image=[commit, 1], edit_mask=[commit, 2],
               opacity=0.5)
-        g.add("SaveImage", images=[commit, 1], filename_prefix=f"forceedit/klein_turn{turn}")
+        g.add("SaveImage", images=[commit, 1], filename_prefix=f"forceedit/{name}_turn{turn}")
         pab = [commit, 0]
-    g.write("flux2_klein_4b_per_turn")
+    g.write(name)
+
+
+TURNS = CHAIN.splitlines()[:3]  # add, keep, recolor
+SHORT_TURNS = CHAIN.splitlines()[::2][:2]  # add, recolor: for the slow 40-step backbones
+
+
+def reference_latent_conditioning(guidance=None):
+    """FLUX-style editors: text conditioning plus ReferenceLatent (and FluxGuidance for Kontext)."""
+    def encode(g, clip, vae, turn, prompt, blended):
+        text = [g.add("CLIPTextEncode", f"Turn {turn}: instruction", text=prompt, clip=clip), 0]
+        positive = [g.add("ReferenceLatent", conditioning=text, latent=[blended, 0]), 0]
+        if guidance is not None:
+            positive = [g.add("FluxGuidance", conditioning=positive, guidance=guidance), 0]
+        empty = [g.add("CLIPTextEncode", f"Turn {turn}: negative (unused at cfg 1)", text="", clip=clip), 0]
+        return positive, [g.add("ReferenceLatent", conditioning=empty, latent=[blended, 0]), 0]
+    return encode
+
+
+def flux2_klein_4b_per_turn():
+    shared = {}  # one sampler and one schedule for every turn
+
+    def sample(g, model, turn, positive, negative, latent):
+        if not shared:
+            shared["sampler"] = [g.add("KSamplerSelect", sampler_name="euler"), 0]
+            shared["sigmas"] = [g.add("Flux2Scheduler", "Flux2Scheduler (set to the working size)", steps=4,
+                                      width=1024, height=1024), 0]
+        guider = [g.add("CFGGuider", model=model, positive=positive, negative=negative, cfg=1.0), 0]
+        noise = [g.add("RandomNoise", noise_seed=42 + 1009 * (turn - 1)), 0]
+        return g.add("SamplerCustomAdvanced", f"Turn {turn}: sample", noise=noise, guider=guider,
+                     sampler=shared["sampler"], sigmas=shared["sigmas"], latent_image=latent)
+    per_turn("flux2_klein_4b_per_turn", "flux2_klein_4b", TURNS, reference_latent_conditioning(), sample)
+
+
+def flux3_klein_per_turn():
+    per_turn("flux3_klein_per_turn", "flux3_klein", TURNS, reference_latent_conditioning(), ksampler(16, 1.0))
+
+
+def flux1_kontext_per_turn():
+    per_turn("flux1_kontext_per_turn", "flux1_kontext", TURNS, reference_latent_conditioning(guidance=2.5),
+             ksampler(20, 1.0))
+
+
+def fibo2_per_turn():
+    """Fibo's encoder VAE-encodes its image itself, so Set Reference Latent swaps in the blended latent."""
+    def encode(g, clip, vae, turn, prompt, blended):
+        enc = g.add("TextEncodeFibo2", f"Turn {turn}: instruction", clip=clip, prompt=prompt, negative_prompt="",
+                    vae=vae, width=0, height=0, batch_size=1, **{"images.image_1": [blended, 1]})
+        return tuple([g.add("ForceEditSetReferenceLatent", conditioning=[enc, i], latent=[blended, 0], index=0), 0]
+                     for i in (0, 1))
+    per_turn("fibo2_edit_turbo_per_turn", "fibo2_edit_turbo", TURNS, encode, ksampler(4, 1.0))
 
 
 def qwen_image_edit_2511_per_turn():
-    """Two turns on a dual-encoder backbone: the blended image feeds the VL encoder (no VAE, so it adds no reference
-    latent of its own) and ReferenceLatent attaches the blended latent."""
-    g = Graph()
-    model, clip, vae = loaders(g, "qwen_image_edit_2511_fp8mixed.safetensors", "qwen_2.5_vl_7b_fp8_scaled.safetensors",
-                               "qwen_image", "qwen_image_vae.safetensors", "qwen_image_edit_2511")
-    model = [g.add("ModelSamplingAuraFlow", model=model, shift=3.1), 0]
-    model = [g.add("CFGNorm", model=model, strength=1.0), 0]
-    image = [g.add("LoadImage", "Source image", image="source.png"), 0]
-    pab = [g.add("ForceEditPABInit", model=model, image=image, vae=vae, megapixels=1.0, **PAB), 0]
-    for turn, prompt in enumerate(CHAIN.splitlines()[::2][:2], start=1):
-        blended = g.add("ForceEditPABBlend", f"Turn {turn}: PAB Blend", pab=pab)
+    """The blended image feeds the vision encoder (no VAE, so it adds no reference latent of its own) and
+    ReferenceLatent attaches the blended latent."""
+    def encode(g, clip, vae, turn, prompt, blended):
         conds = []
-        for text in (prompt, ""):
-            c = [g.add("TextEncodeQwenImageEditPlus", clip=clip, prompt=text, image1=[blended, 1]), 0]
+        for text, title in ((prompt, f"Turn {turn}: instruction"), ("", f"Turn {turn}: negative")):
+            c = [g.add("TextEncodeQwenImageEditPlus", title, clip=clip, prompt=text, image1=[blended, 1]), 0]
             c = [g.add("FluxKontextMultiReferenceLatentMethod", conditioning=c,
                        reference_latents_method="index_timestep_zero"), 0]
             conds.append([g.add("ReferenceLatent", conditioning=c, latent=[blended, 0]), 0])
-        sampled = g.add("KSampler", model=model, seed=42 + 1009 * (turn - 1), steps=40, cfg=4.0, sampler_name="euler",
-                        scheduler="simple", positive=conds[0], negative=conds[1], latent_image=[blended, 0],
-                        denoise=1.0)
-        decoded = [g.add("VAEDecode", samples=[sampled, 0], vae=vae), 0]
-        commit = g.add("ForceEditPABCommit", f"Turn {turn}: PAB Commit", pab=pab, image=decoded, vae=vae)
-        g.add("SaveImage", images=[commit, 1], filename_prefix=f"forceedit/qwen2511_turn{turn}")
-        pab = [commit, 0]
-    g.write("qwen_image_edit_2511_per_turn")
+        return tuple(conds)
+    per_turn("qwen_image_edit_2511_per_turn", "qwen_image_edit_2511", SHORT_TURNS, encode, ksampler(40, 4.0))
+
+
+def qwen_image_21_per_turn():
+    """Qwen-Image-2.1's encoder needs its VAE, so Set Reference Latent swaps in the blended latent."""
+    def encode(g, clip, vae, turn, prompt, blended):
+        enc = g.add("TextEncodeQwenImage21", f"Turn {turn}: instruction", clip=clip, prompt=prompt,
+                    negative_prompt="", vae=vae, resolution=0, **{"images.image_1": [blended, 1]})
+        return tuple([g.add("ForceEditSetReferenceLatent", conditioning=[enc, i], latent=[blended, 0], index=0), 0]
+                     for i in (0, 1))
+    per_turn("qwen_image_21_per_turn", "qwen_image_21", TURNS, encode, ksampler(25, 1.0))
+
+
+def joyai_per_turn():
+    """Like Qwen-Image-Edit-2511: the encoder runs without a VAE and ReferenceLatent attaches the blended latent."""
+    def encode(g, clip, vae, turn, prompt, blended):
+        conds = []
+        for text, title in ((prompt, f"Turn {turn}: instruction"), ("", f"Turn {turn}: negative")):
+            c = [g.add("TextEncodeJoyImageEdit", title, clip=clip, prompt=text, **{"images.image0": [blended, 1]}), 0]
+            conds.append([g.add("ReferenceLatent", conditioning=c, latent=[blended, 0]), 0])
+        return tuple(conds)
+    per_turn("joyai_image_edit_per_turn", "joyai_image_edit", SHORT_TURNS, encode, ksampler(40, 4.0, "normal"))
+
+
+def sensenova_u16_per_turn():
+    """VAE-free: the blended image is the reference (HiDream-O1 Reference Images), encoded by SenseNova
+    Conditioning; PAB Blend's latent is an empty pixel latent at the working size for the sampler."""
+    def encode(g, clip, vae, turn, prompt, blended):
+        text = [g.add("CLIPTextEncode", f"Turn {turn}: instruction", text=prompt, clip=clip), 0]
+        empty = [g.add("CLIPTextEncode", f"Turn {turn}: negative", text="", clip=clip), 0]
+        refs = g.add("HiDreamO1ReferenceImages", positive=text, negative=empty, **{"images.image_1": [blended, 1]})
+        cond = g.add("SenseNovaConditioning", conditioning=[refs, 0], negative=[refs, 1], clip=clip, task="image",
+                     max_tokens=1024)
+        return [cond, 0], [cond, 2]
+    # SenseNova/HiDream-O1 is trained at about 4 megapixels, as its template uses.
+    per_turn("sensenova_u16_per_turn", "sensenova_u16", TURNS, encode, ksampler(8, 1.0), megapixels=4.0)
+
+
+BUILDERS = (
+    lambda: chain("flux2_klein_4b_chain", "flux2_klein_4b", steps=4, cfg=1.0, sampler_name="euler", scheduler="flux2"),
+    lambda: chain("flux3_klein_chain", "flux3_klein", steps=16, cfg=1.0, sampler_name="euler", scheduler="simple"),
+    lambda: chain("flux1_kontext_chain", "flux1_kontext", steps=20, cfg=1.0, sampler_name="euler", scheduler="simple",
+                  guidance=2.5),
+    lambda: chain("fibo2_edit_turbo_chain", "fibo2_edit_turbo", steps=4, cfg=1.0, sampler_name="euler",
+                  scheduler="simple"),
+    lambda: chain("qwen_image_edit_2511_chain", "qwen_image_edit_2511", steps=40, cfg=4.0, sampler_name="euler",
+                  scheduler="simple"),
+    lambda: chain("qwen_image_21_chain", "qwen_image_21", steps=25, cfg=1.0, sampler_name="euler", scheduler="simple"),
+    lambda: chain("joyai_image_edit_chain", "joyai_image_edit", steps=40, cfg=4.0, sampler_name="euler",
+                  scheduler="normal"),
+    # SenseNova/HiDream-O1 is trained at about 4 megapixels, as its template uses.
+    lambda: chain("sensenova_u16_chain", "sensenova_u16", megapixels=4.0, steps=8, cfg=1.0, sampler_name="euler",
+                  scheduler="simple"),
+    flux2_klein_4b_per_turn, flux3_klein_per_turn, flux1_kontext_per_turn, fibo2_per_turn,
+    qwen_image_edit_2511_per_turn, qwen_image_21_per_turn, joyai_per_turn, sensenova_u16_per_turn,
+)
 
 
 if __name__ == "__main__":
-    for build in (flux2_klein_4b_chain, flux3_klein_chain, kontext_chain, fibo2_chain, qwen_image_edit_2511_chain,
-                  qwen_image_21_chain, joyai_chain, sensenova_u16_chain, flux2_klein_4b_per_turn,
-                  qwen_image_edit_2511_per_turn):
+    OBJECT_INFO.update(load_object_info(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8188"))
+    for build in BUILDERS:
         build()
     print("\n".join(sorted(p.name for p in OUT.glob("*.json"))))
