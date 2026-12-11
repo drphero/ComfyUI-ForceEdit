@@ -1,0 +1,105 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "sensenova_u1.6_8b_mot_int8_convrot.safetensors"
+    },
+    "_meta": {
+      "title": "CheckpointLoaderSimple"
+    }
+  },
+  "2": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
+      "strength_model": 1.0
+    },
+    "_meta": {
+      "title": "SenseNova 8-step LoRA"
+    }
+  },
+  "3": {
+    "class_type": "ForceEditLoraLoader",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "lora_name": "none",
+      "hf_source": "ming0531/ForceEdit/sensenova_u16_8b",
+      "strength": 0.75
+    },
+    "_meta": {
+      "title": "ForceEdit DSF LoRA"
+    }
+  },
+  "4": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "source.png"
+    },
+    "_meta": {
+      "title": "Source image"
+    }
+  },
+  "5": {
+    "class_type": "ForceEditMultiTurnSampler",
+    "inputs": {
+      "model": [
+        "3",
+        0
+      ],
+      "clip": [
+        "1",
+        1
+      ],
+      "vae": [
+        "1",
+        2
+      ],
+      "image": [
+        "4",
+        0
+      ],
+      "instructions": "Add a small potted fern on the wooden side table.\nKeep the image as is.\nChange the throw pillow on the sofa to warm terracotta linen.\nKeep the image as is.\nRemove the coffee mug from the table.",
+      "seed": 42,
+      "megapixels": 4.0,
+      "output": "all turns",
+      "guidance": 2.5,
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "lambda_anchor": 0.9,
+      "detector": "lab",
+      "passing": "pixel",
+      "adaptive_lambda": false,
+      "soft_mask": false,
+      "de_thresh": 8.5,
+      "dilate_px": 24,
+      "feather_px": 21,
+      "global_area_thresh": 0.55,
+      "global_med_de_thresh": 14.0
+    },
+    "_meta": {
+      "title": "ForceEditMultiTurnSampler"
+    }
+  },
+  "6": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "5",
+        0
+      ],
+      "filename_prefix": "forceedit/sensenova_u16_chain"
+    },
+    "_meta": {
+      "title": "SaveImage"
+    }
+  }
+}

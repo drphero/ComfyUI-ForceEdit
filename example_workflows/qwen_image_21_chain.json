@@ -1,0 +1,126 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen_image_2.1_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "UNETLoader"
+    }
+  },
+  "2": {
+    "class_type": "ForceEditLoraLoader",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "none",
+      "hf_source": "ming0531/ForceEdit/qwen_image_21_turbo",
+      "strength": 0.75
+    },
+    "_meta": {
+      "title": "ForceEdit DSF LoRA"
+    }
+  },
+  "3": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "CLIPLoader"
+    }
+  },
+  "4": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+    },
+    "_meta": {
+      "title": "VAELoader"
+    }
+  },
+  "5": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "device": "auto",
+      "dtype": "default"
+    },
+    "_meta": {
+      "title": "QwenImage21Cache"
+    }
+  },
+  "6": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "source.png"
+    },
+    "_meta": {
+      "title": "Source image"
+    }
+  },
+  "7": {
+    "class_type": "ForceEditMultiTurnSampler",
+    "inputs": {
+      "model": [
+        "5",
+        0
+      ],
+      "clip": [
+        "3",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ],
+      "image": [
+        "6",
+        0
+      ],
+      "instructions": "Add a small potted fern on the wooden side table.\nKeep the image as is.\nChange the throw pillow on the sofa to warm terracotta linen.\nKeep the image as is.\nRemove the coffee mug from the table.",
+      "seed": 42,
+      "megapixels": 1.0,
+      "output": "all turns",
+      "guidance": 2.5,
+      "steps": 25,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "lambda_anchor": 0.9,
+      "detector": "lab",
+      "passing": "pixel",
+      "adaptive_lambda": false,
+      "soft_mask": false,
+      "de_thresh": 8.5,
+      "dilate_px": 24,
+      "feather_px": 21,
+      "global_area_thresh": 0.55,
+      "global_med_de_thresh": 14.0
+    },
+    "_meta": {
+      "title": "ForceEditMultiTurnSampler"
+    }
+  },
+  "8": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "7",
+        0
+      ],
+      "filename_prefix": "forceedit/qwen_image_21_chain"
+    },
+    "_meta": {
+      "title": "SaveImage"
+    }
+  }
+}

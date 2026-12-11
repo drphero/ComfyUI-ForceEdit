@@ -1,0 +1,113 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux1-dev-kontext_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "UNETLoader"
+    }
+  },
+  "2": {
+    "class_type": "ForceEditLoraLoader",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "none",
+      "hf_source": "ming0531/ForceEdit/flux1_kontext_dev",
+      "strength": 0.75
+    },
+    "_meta": {
+      "title": "ForceEdit DSF LoRA"
+    }
+  },
+  "3": {
+    "class_type": "DualCLIPLoader",
+    "inputs": {
+      "clip_name1": "clip_l.safetensors",
+      "clip_name2": "t5xxl_fp8_e4m3fn_scaled.safetensors",
+      "type": "flux",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "DualCLIPLoader"
+    }
+  },
+  "4": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    },
+    "_meta": {
+      "title": "VAELoader"
+    }
+  },
+  "5": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "source.png"
+    },
+    "_meta": {
+      "title": "Source image"
+    }
+  },
+  "6": {
+    "class_type": "ForceEditMultiTurnSampler",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "clip": [
+        "3",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ],
+      "image": [
+        "5",
+        0
+      ],
+      "instructions": "Add a small potted fern on the wooden side table.\nKeep the image as is.\nChange the throw pillow on the sofa to warm terracotta linen.\nKeep the image as is.\nRemove the coffee mug from the table.",
+      "seed": 42,
+      "megapixels": 1.0,
+      "output": "all turns",
+      "guidance": 2.5,
+      "steps": 20,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "lambda_anchor": 0.9,
+      "detector": "lab",
+      "passing": "pixel",
+      "adaptive_lambda": false,
+      "soft_mask": false,
+      "de_thresh": 8.5,
+      "dilate_px": 24,
+      "feather_px": 21,
+      "global_area_thresh": 0.55,
+      "global_med_de_thresh": 14.0
+    },
+    "_meta": {
+      "title": "ForceEditMultiTurnSampler"
+    }
+  },
+  "7": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "6",
+        0
+      ],
+      "filename_prefix": "forceedit/flux1_kontext_chain"
+    },
+    "_meta": {
+      "title": "SaveImage"
+    }
+  }
+}

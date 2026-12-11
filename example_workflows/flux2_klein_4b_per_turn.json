@@ -1,0 +1,675 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "flux-2-klein-4b-fp8.safetensors",
+      "weight_dtype": "default"
+    },
+    "_meta": {
+      "title": "UNETLoader"
+    }
+  },
+  "2": {
+    "class_type": "ForceEditLoraLoader",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "none",
+      "hf_source": "ming0531/ForceEdit/flux2_klein_4b",
+      "strength": 0.75
+    },
+    "_meta": {
+      "title": "ForceEdit DSF LoRA"
+    }
+  },
+  "3": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_3_4b.safetensors",
+      "type": "flux2",
+      "device": "default"
+    },
+    "_meta": {
+      "title": "CLIPLoader"
+    }
+  },
+  "4": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "_meta": {
+      "title": "VAELoader"
+    }
+  },
+  "5": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "source.png"
+    },
+    "_meta": {
+      "title": "Source image"
+    }
+  },
+  "6": {
+    "class_type": "ForceEditPABInit",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "image": [
+        "5",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ],
+      "megapixels": 1.0,
+      "lambda_anchor": 0.9,
+      "detector": "lab",
+      "passing": "pixel",
+      "adaptive_lambda": false,
+      "soft_mask": false,
+      "de_thresh": 8.5,
+      "dilate_px": 24,
+      "feather_px": 21,
+      "global_area_thresh": 0.55,
+      "global_med_de_thresh": 14.0
+    },
+    "_meta": {
+      "title": "ForceEditPABInit"
+    }
+  },
+  "7": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "_meta": {
+      "title": "KSamplerSelect"
+    }
+  },
+  "8": {
+    "class_type": "Flux2Scheduler",
+    "inputs": {
+      "steps": 4,
+      "width": 1024,
+      "height": 1024
+    },
+    "_meta": {
+      "title": "Flux2Scheduler"
+    }
+  },
+  "9": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "",
+      "clip": [
+        "3",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Negative (unused at cfg 1)"
+    }
+  },
+  "10": {
+    "class_type": "ForceEditPABBlend",
+    "inputs": {
+      "pab": [
+        "6",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Turn 1: PAB Blend"
+    }
+  },
+  "11": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Add a small potted fern on the wooden side table.",
+      "clip": [
+        "3",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Turn 1: instruction"
+    }
+  },
+  "12": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "11",
+        0
+      ],
+      "latent": [
+        "10",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "ReferenceLatent"
+    }
+  },
+  "13": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "9",
+        0
+      ],
+      "latent": [
+        "10",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "ReferenceLatent"
+    }
+  },
+  "14": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "positive": [
+        "12",
+        0
+      ],
+      "negative": [
+        "13",
+        0
+      ],
+      "cfg": 1.0
+    },
+    "_meta": {
+      "title": "CFGGuider"
+    }
+  },
+  "15": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 42
+    },
+    "_meta": {
+      "title": "RandomNoise"
+    }
+  },
+  "16": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "15",
+        0
+      ],
+      "guider": [
+        "14",
+        0
+      ],
+      "sampler": [
+        "7",
+        0
+      ],
+      "sigmas": [
+        "8",
+        0
+      ],
+      "latent_image": [
+        "10",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "SamplerCustomAdvanced"
+    }
+  },
+  "17": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "16",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "18": {
+    "class_type": "ForceEditPABCommit",
+    "inputs": {
+      "pab": [
+        "6",
+        0
+      ],
+      "image": [
+        "17",
+        0
+      ],
+      "latent": [
+        "16",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Turn 1: PAB Commit"
+    }
+  },
+  "19": {
+    "class_type": "ForceEditPABPreview",
+    "inputs": {
+      "image": [
+        "18",
+        1
+      ],
+      "edit_mask": [
+        "18",
+        2
+      ],
+      "opacity": 0.5
+    },
+    "_meta": {
+      "title": "Turn 1: committed edit"
+    }
+  },
+  "20": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "18",
+        1
+      ],
+      "filename_prefix": "forceedit/klein_turn1"
+    },
+    "_meta": {
+      "title": "SaveImage"
+    }
+  },
+  "21": {
+    "class_type": "ForceEditPABBlend",
+    "inputs": {
+      "pab": [
+        "18",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Turn 2: PAB Blend"
+    }
+  },
+  "22": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Keep the image as is.",
+      "clip": [
+        "3",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Turn 2: instruction"
+    }
+  },
+  "23": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "22",
+        0
+      ],
+      "latent": [
+        "21",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "ReferenceLatent"
+    }
+  },
+  "24": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "9",
+        0
+      ],
+      "latent": [
+        "21",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "ReferenceLatent"
+    }
+  },
+  "25": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "positive": [
+        "23",
+        0
+      ],
+      "negative": [
+        "24",
+        0
+      ],
+      "cfg": 1.0
+    },
+    "_meta": {
+      "title": "CFGGuider"
+    }
+  },
+  "26": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 1051
+    },
+    "_meta": {
+      "title": "RandomNoise"
+    }
+  },
+  "27": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "26",
+        0
+      ],
+      "guider": [
+        "25",
+        0
+      ],
+      "sampler": [
+        "7",
+        0
+      ],
+      "sigmas": [
+        "8",
+        0
+      ],
+      "latent_image": [
+        "21",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "SamplerCustomAdvanced"
+    }
+  },
+  "28": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "27",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "29": {
+    "class_type": "ForceEditPABCommit",
+    "inputs": {
+      "pab": [
+        "18",
+        0
+      ],
+      "image": [
+        "28",
+        0
+      ],
+      "latent": [
+        "27",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Turn 2: PAB Commit"
+    }
+  },
+  "30": {
+    "class_type": "ForceEditPABPreview",
+    "inputs": {
+      "image": [
+        "29",
+        1
+      ],
+      "edit_mask": [
+        "29",
+        2
+      ],
+      "opacity": 0.5
+    },
+    "_meta": {
+      "title": "Turn 2: committed edit"
+    }
+  },
+  "31": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "29",
+        1
+      ],
+      "filename_prefix": "forceedit/klein_turn2"
+    },
+    "_meta": {
+      "title": "SaveImage"
+    }
+  },
+  "32": {
+    "class_type": "ForceEditPABBlend",
+    "inputs": {
+      "pab": [
+        "29",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Turn 3: PAB Blend"
+    }
+  },
+  "33": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Change the throw pillow on the sofa to warm terracotta linen.",
+      "clip": [
+        "3",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Turn 3: instruction"
+    }
+  },
+  "34": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "33",
+        0
+      ],
+      "latent": [
+        "32",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "ReferenceLatent"
+    }
+  },
+  "35": {
+    "class_type": "ReferenceLatent",
+    "inputs": {
+      "conditioning": [
+        "9",
+        0
+      ],
+      "latent": [
+        "32",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "ReferenceLatent"
+    }
+  },
+  "36": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "positive": [
+        "34",
+        0
+      ],
+      "negative": [
+        "35",
+        0
+      ],
+      "cfg": 1.0
+    },
+    "_meta": {
+      "title": "CFGGuider"
+    }
+  },
+  "37": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 2060
+    },
+    "_meta": {
+      "title": "RandomNoise"
+    }
+  },
+  "38": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "37",
+        0
+      ],
+      "guider": [
+        "36",
+        0
+      ],
+      "sampler": [
+        "7",
+        0
+      ],
+      "sigmas": [
+        "8",
+        0
+      ],
+      "latent_image": [
+        "32",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "SamplerCustomAdvanced"
+    }
+  },
+  "39": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "38",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "40": {
+    "class_type": "ForceEditPABCommit",
+    "inputs": {
+      "pab": [
+        "29",
+        0
+      ],
+      "image": [
+        "39",
+        0
+      ],
+      "latent": [
+        "38",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ]
+    },
+    "_meta": {
+      "title": "Turn 3: PAB Commit"
+    }
+  },
+  "41": {
+    "class_type": "ForceEditPABPreview",
+    "inputs": {
+      "image": [
+        "40",
+        1
+      ],
+      "edit_mask": [
+        "40",
+        2
+      ],
+      "opacity": 0.5
+    },
+    "_meta": {
+      "title": "Turn 3: committed edit"
+    }
+  },
+  "42": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "40",
+        1
+      ],
+      "filename_prefix": "forceedit/klein_turn3"
+    },
+    "_meta": {
+      "title": "SaveImage"
+    }
+  }
+}
