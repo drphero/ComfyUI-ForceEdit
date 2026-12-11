@@ -1,5 +1,5 @@
 {
-  "last_node_id": 27,
+  "last_node_id": 29,
   "last_link_id": 49,
   "nodes": [
     {
@@ -27,7 +27,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "UNETLoader"
+        "Node name for S&R": "UNETLoader",
+        "models": [
+          {
+            "name": "joyai_image_edit_int8_convrot.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/JoyAI-Image-Edit/resolve/main/diffusion_models/joyai_image_edit_int8_convrot.safetensors",
+            "directory": "diffusion_models"
+          }
+        ]
       },
       "widgets_values": [
         "joyai_image_edit_int8_convrot.safetensors",
@@ -62,7 +69,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "CLIPLoader"
+        "Node name for S&R": "CLIPLoader",
+        "models": [
+          {
+            "name": "qwen3vl_8b_joyimage_edit_int8_convrot.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/JoyAI-Image-Edit/resolve/main/text_encoders/qwen3vl_8b_joyimage_edit_int8_convrot.safetensors",
+            "directory": "text_encoders"
+          }
+        ]
       },
       "widgets_values": [
         "qwen3vl_8b_joyimage_edit_int8_convrot.safetensors",
@@ -99,7 +113,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "VAELoader"
+        "Node name for S&R": "VAELoader",
+        "models": [
+          {
+            "name": "wan_2.1_vae.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/JoyAI-Image-Edit/resolve/main/vae/wan_2.1_vae.safetensors",
+            "directory": "vae"
+          }
+        ]
       },
       "widgets_values": [
         "wan_2.1_vae.safetensors"
@@ -1263,6 +1284,54 @@
       "widgets_values": [
         "forceedit/joyai_image_edit_per_turn_turn2"
       ]
+    },
+    {
+      "id": 28,
+      "type": "MarkdownNote",
+      "pos": [
+        -960,
+        0
+      ],
+      "size": [
+        440,
+        640
+      ],
+      "flags": {},
+      "order": 27,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Model links",
+      "properties": {},
+      "widgets_values": [
+        "## Model links\n\n**diffusion_models**\n\n- [joyai_image_edit_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/JoyAI-Image-Edit/resolve/main/diffusion_models/joyai_image_edit_int8_convrot.safetensors) (15.30 GB)\n\n**text_encoders**\n\n- [qwen3vl_8b_joyimage_edit_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/JoyAI-Image-Edit/resolve/main/text_encoders/qwen3vl_8b_joyimage_edit_int8_convrot.safetensors) (9.37 GB)\n\n**vae**\n\n- [wan_2.1_vae.safetensors](https://huggingface.co/Comfy-Org/JoyAI-Image-Edit/resolve/main/vae/wan_2.1_vae.safetensors) (242.1 MB)\n\n**loras**\n\n- [forceedit_joyai_image_edit.safetensors](https://huggingface.co/theunlikely/ForceEdit-ComfyUI/resolve/main/forceedit_joyai_image_edit.safetensors) (60.2 MB)\n\nThe ForceEdit LoRA comes from [ming0531/ForceEdit](https://huggingface.co/ming0531/ForceEdit/tree/main/joyai_image_edit), converted for ComfyUI's own LoRA loader ([theunlikely/ForceEdit-ComfyUI](https://huggingface.co/theunlikely/ForceEdit-ComfyUI)).\n\n## Model storage location\n\n```\n\ud83d\udcc2 ComfyUI/\n\u2514\u2500\u2500 \ud83d\udcc2 models/\n    \u251c\u2500\u2500 \ud83d\udcc2 diffusion_models/\n    \u2502   \u2514\u2500\u2500 joyai_image_edit_int8_convrot.safetensors\n    \u251c\u2500\u2500 \ud83d\udcc2 text_encoders/\n    \u2502   \u2514\u2500\u2500 qwen3vl_8b_joyimage_edit_int8_convrot.safetensors\n    \u251c\u2500\u2500 \ud83d\udcc2 vae/\n    \u2502   \u2514\u2500\u2500 wan_2.1_vae.safetensors\n    \u2514\u2500\u2500 \ud83d\udcc2 loras/\n        \u2514\u2500\u2500 forceedit_joyai_image_edit.safetensors\n```\n\nIf a file is missing when the workflow opens, ComfyUI offers to download it."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 29,
+      "type": "MarkdownNote",
+      "pos": [
+        -480,
+        0
+      ],
+      "size": [
+        440,
+        640
+      ],
+      "flags": {},
+      "order": 28,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Usage",
+      "properties": {},
+      "widgets_values": [
+        "## What this does\n\nEach titled group is one ForceEdit turn on JoyAI-Image-Edit, wired by hand so you can inspect, mask or change it. **PAB Blend** gives the anchored reference image and latent. The blended image goes to the vision-language encoder with its VAE input left empty, so the encoder adds no latent of its own, and **ReferenceLatent** attaches the blended latent. The sample is decoded and **PAB Commit** updates the anchor; its preview tints what the turn changed.\n\n## Getting started\n\n- Load your image in **Source image**. **PAB Init** resizes it to about 1 megapixel.\n- Edit each turn's instruction. To add a turn, copy a group and connect its **PAB Blend** to the previous **PAB Commit**'s `pab` output.\n- The `pab` state is never changed in place, so you can edit one turn and re-run from there.\n- Turn *n* uses seed 42 + 1009 \u00d7 (*n* \u2212 1). PAB settings are on **PAB Init**.\n\n## Settings\n\n- **ForceEdit DSF LoRA**: strength 1.0, ForceEdit's recommended value for JoyAI-Image-Edit.\n- **Sampling**: 40 steps, euler, normal scheduler, CFG 4, with the template's CFGNorm patch. Steps, sampler and model patches follow ComfyUI's official template for this model.\n- `lambda_anchor` (0.9): how strongly the areas no turn has edited are pulled back to the anchor. 0 turns PAB off, for a plain chain to compare against.\n- `de_thresh` (8.5): the colour change (\u0394E) that counts as an edit. A turn that changes most of the image (`global_area_thresh`, `global_med_de_thresh`) counts as a global edit, and the anchor resets to its result."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
     }
   ],
   "links": [

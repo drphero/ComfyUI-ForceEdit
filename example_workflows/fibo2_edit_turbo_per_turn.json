@@ -1,5 +1,5 @@
 {
-  "last_node_id": 33,
+  "last_node_id": 35,
   "last_link_id": 67,
   "nodes": [
     {
@@ -27,7 +27,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "UNETLoader"
+        "Node name for S&R": "UNETLoader",
+        "models": [
+          {
+            "name": "fibo2_edit_turbo_int8_convrot.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/diffusion_models/fibo2_edit_turbo_int8_convrot.safetensors",
+            "directory": "diffusion_models"
+          }
+        ]
       },
       "widgets_values": [
         "fibo2_edit_turbo_int8_convrot.safetensors",
@@ -61,7 +68,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "CLIPLoader"
+        "Node name for S&R": "CLIPLoader",
+        "models": [
+          {
+            "name": "qwen3vl_4b_bf16.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/text_encoders/qwen3vl_4b_bf16.safetensors",
+            "directory": "text_encoders"
+          }
+        ]
       },
       "widgets_values": [
         "qwen3vl_4b_bf16.safetensors",
@@ -103,7 +117,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "VAELoader"
+        "Node name for S&R": "VAELoader",
+        "models": [
+          {
+            "name": "flux2-vae.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors",
+            "directory": "vae"
+          }
+        ]
       },
       "widgets_values": [
         "flux2-vae.safetensors"
@@ -1613,6 +1634,54 @@
       "widgets_values": [
         "forceedit/fibo2_edit_turbo_per_turn_turn3"
       ]
+    },
+    {
+      "id": 34,
+      "type": "MarkdownNote",
+      "pos": [
+        -960,
+        0
+      ],
+      "size": [
+        440,
+        640
+      ],
+      "flags": {},
+      "order": 33,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Model links",
+      "properties": {},
+      "widgets_values": [
+        "## Model links\n\n**diffusion_models**\n\n- [fibo2_edit_turbo_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/diffusion_models/fibo2_edit_turbo_int8_convrot.safetensors) (7.83 GB)\n\n**text_encoders**\n\n- [qwen3vl_4b_bf16.safetensors](https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/text_encoders/qwen3vl_4b_bf16.safetensors) (8.27 GB)\n\n**vae**\n\n- [flux2-vae.safetensors](https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors) (320.6 MB)\n\n**loras**\n\n- [forceedit_fibo_20_edit_turbo.safetensors](https://huggingface.co/theunlikely/ForceEdit-ComfyUI/resolve/main/forceedit_fibo_20_edit_turbo.safetensors) (82.1 MB)\n\nThe ForceEdit LoRA comes from [ming0531/ForceEdit](https://huggingface.co/ming0531/ForceEdit/tree/main/fibo_20_edit_turbo), converted for ComfyUI's own LoRA loader ([theunlikely/ForceEdit-ComfyUI](https://huggingface.co/theunlikely/ForceEdit-ComfyUI)).\n\n## Model storage location\n\n```\n\ud83d\udcc2 ComfyUI/\n\u2514\u2500\u2500 \ud83d\udcc2 models/\n    \u251c\u2500\u2500 \ud83d\udcc2 diffusion_models/\n    \u2502   \u2514\u2500\u2500 fibo2_edit_turbo_int8_convrot.safetensors\n    \u251c\u2500\u2500 \ud83d\udcc2 text_encoders/\n    \u2502   \u2514\u2500\u2500 qwen3vl_4b_bf16.safetensors\n    \u251c\u2500\u2500 \ud83d\udcc2 vae/\n    \u2502   \u2514\u2500\u2500 flux2-vae.safetensors\n    \u2514\u2500\u2500 \ud83d\udcc2 loras/\n        \u2514\u2500\u2500 forceedit_fibo_20_edit_turbo.safetensors\n```\n\nIf a file is missing when the workflow opens, ComfyUI offers to download it."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 35,
+      "type": "MarkdownNote",
+      "pos": [
+        -480,
+        0
+      ],
+      "size": [
+        440,
+        640
+      ],
+      "flags": {},
+      "order": 34,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Usage",
+      "properties": {},
+      "widgets_values": [
+        "## What this does\n\nEach titled group is one ForceEdit turn on Fibo-2.0-edit-turbo, wired by hand so you can inspect, mask or change it. **PAB Blend** gives the anchored reference image and latent. **TextEncodeFibo2** VAE-encodes the blended image itself, so **ForceEdit Set Reference Latent** swaps that latent for PAB's exact blended latent. The sample is decoded and **PAB Commit** updates the anchor; its preview tints what the turn changed.\n\n## Getting started\n\n- Load your image in **Source image**. **PAB Init** resizes it to about 1 megapixel.\n- Edit each turn's instruction. To add a turn, copy a group and connect its **PAB Blend** to the previous **PAB Commit**'s `pab` output.\n- The `pab` state is never changed in place, so you can edit one turn and re-run from there.\n- Turn *n* uses seed 42 + 1009 \u00d7 (*n* \u2212 1). PAB settings are on **PAB Init**.\n\n## Settings\n\n- **ForceEdit DSF LoRA**: strength 1.0, ForceEdit's recommended value for Fibo-2.0-edit-turbo.\n- **Sampling**: 4 steps, euler, simple scheduler, CFG 1. Steps, sampler and model patches follow ComfyUI's official template for this model.\n- `lambda_anchor` (0.9): how strongly the areas no turn has edited are pulled back to the anchor. 0 turns PAB off, for a plain chain to compare against.\n- `de_thresh` (8.5): the colour change (\u0394E) that counts as an edit. A turn that changes most of the image (`global_area_thresh`, `global_med_de_thresh`) counts as a global edit, and the anchor resets to its result."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
     }
   ],
   "links": [

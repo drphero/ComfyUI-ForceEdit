@@ -1,5 +1,5 @@
 {
-  "last_node_id": 9,
+  "last_node_id": 11,
   "last_link_id": 8,
   "nodes": [
     {
@@ -27,7 +27,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "UNETLoader"
+        "Node name for S&R": "UNETLoader",
+        "models": [
+          {
+            "name": "qwen_image_2.1_turbo_int8_convrot.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors",
+            "directory": "diffusion_models"
+          }
+        ]
       },
       "widgets_values": [
         "qwen_image_2.1_turbo_int8_convrot.safetensors",
@@ -59,7 +66,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "CLIPLoader"
+        "Node name for S&R": "CLIPLoader",
+        "models": [
+          {
+            "name": "qwen3vl_8b_int8_convrot.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+            "directory": "text_encoders"
+          }
+        ]
       },
       "widgets_values": [
         "qwen3vl_8b_int8_convrot.safetensors",
@@ -92,7 +106,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "VAELoader"
+        "Node name for S&R": "VAELoader",
+        "models": [
+          {
+            "name": "qwen_image_2.1_vae_bf16.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors",
+            "directory": "vae"
+          }
+        ]
       },
       "widgets_values": [
         "qwen_image_2.1_vae_bf16.safetensors"
@@ -366,6 +387,54 @@
       "widgets_values": [
         "forceedit/qwen_image_21_chain"
       ]
+    },
+    {
+      "id": 10,
+      "type": "MarkdownNote",
+      "pos": [
+        -960,
+        0
+      ],
+      "size": [
+        440,
+        640
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Model links",
+      "properties": {},
+      "widgets_values": [
+        "## Model links\n\n**diffusion_models**\n\n- [qwen_image_2.1_turbo_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors) (6.76 GB)\n\n**text_encoders**\n\n- [qwen3vl_8b_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors) (8.71 GB)\n\n**vae**\n\n- [qwen_image_2.1_vae_bf16.safetensors](https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors) (644.2 MB)\n\n**loras**\n\n- [forceedit_qwen_image_21_turbo.safetensors](https://huggingface.co/theunlikely/ForceEdit-ComfyUI/resolve/main/forceedit_qwen_image_21_turbo.safetensors) (32.0 MB)\n\nThe ForceEdit LoRA comes from [ming0531/ForceEdit](https://huggingface.co/ming0531/ForceEdit/tree/main/qwen_image_21_turbo), converted for ComfyUI's own LoRA loader ([theunlikely/ForceEdit-ComfyUI](https://huggingface.co/theunlikely/ForceEdit-ComfyUI)).\n\n## Model storage location\n\n```\n\ud83d\udcc2 ComfyUI/\n\u2514\u2500\u2500 \ud83d\udcc2 models/\n    \u251c\u2500\u2500 \ud83d\udcc2 diffusion_models/\n    \u2502   \u2514\u2500\u2500 qwen_image_2.1_turbo_int8_convrot.safetensors\n    \u251c\u2500\u2500 \ud83d\udcc2 text_encoders/\n    \u2502   \u2514\u2500\u2500 qwen3vl_8b_int8_convrot.safetensors\n    \u251c\u2500\u2500 \ud83d\udcc2 vae/\n    \u2502   \u2514\u2500\u2500 qwen_image_2.1_vae_bf16.safetensors\n    \u2514\u2500\u2500 \ud83d\udcc2 loras/\n        \u2514\u2500\u2500 forceedit_qwen_image_21_turbo.safetensors\n```\n\nIf a file is missing when the workflow opens, ComfyUI offers to download it."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 11,
+      "type": "MarkdownNote",
+      "pos": [
+        -480,
+        0
+      ],
+      "size": [
+        440,
+        640
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Usage",
+      "properties": {},
+      "widgets_values": [
+        "## What this does\n\nRuns a ForceEdit edit chain on Qwen-Image-2.1-Turbo in one **ForceEdit Multi-Turn Sampler**. Each line of `instructions` is one turn, applied to the previous turn's result. Progressive Anchor Blending (PAB) pulls the areas no turn has edited back to the source, so they stay clean as edits pile up.\n\n## Getting started\n\n- Load your image in **Source image**. It is resized to about 1 megapixel (`megapixels`; 0 keeps its size).\n- Write one edit per line in `instructions`. The example mixes edits with \"Keep the image as is.\" turns, which show whether anything drifts.\n- `output`: `all turns` returns the source and every turn; use `final` for long chains.\n- Turn *i* uses seed + 1009 \u00d7 *i*.\n\n## Settings\n\n- **ForceEdit DSF LoRA**: strength 1.0, ForceEdit's recommended value for Qwen-Image-2.1-Turbo.\n- **Sampling**: the Turbo model's fixed 8-step schedule (**ManualSigmas**, from ComfyUI's official Turbo template), euler, CFG 1. Steps, sampler and model patches follow ComfyUI's official template for this model.\n- `lambda_anchor` (0.9): how strongly the areas no turn has edited are pulled back to the anchor. 0 turns PAB off, for a plain chain to compare against.\n- `de_thresh` (8.5): the colour change (\u0394E) that counts as an edit. A turn that changes most of the image (`global_area_thresh`, `global_med_de_thresh`) counts as a global edit, and the anchor resets to its result."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
     }
   ],
   "links": [

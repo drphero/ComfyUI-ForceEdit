@@ -1,5 +1,5 @@
 {
-  "last_node_id": 7,
+  "last_node_id": 9,
   "last_link_id": 6,
   "nodes": [
     {
@@ -27,7 +27,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "UNETLoader"
+        "Node name for S&R": "UNETLoader",
+        "models": [
+          {
+            "name": "flux3-image-klein-int8-convrot.safetensors",
+            "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/diffusion_models/flux3-image-klein-int8-convrot.safetensors",
+            "directory": "diffusion_models"
+          }
+        ]
       },
       "widgets_values": [
         "flux3-image-klein-int8-convrot.safetensors",
@@ -59,7 +66,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "CLIPLoader"
+        "Node name for S&R": "CLIPLoader",
+        "models": [
+          {
+            "name": "qwen3vl_4b_int8_convrot.safetensors",
+            "url": "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/text_encoders/qwen3vl_4b_int8_convrot.safetensors",
+            "directory": "text_encoders"
+          }
+        ]
       },
       "widgets_values": [
         "qwen3vl_4b_int8_convrot.safetensors",
@@ -92,7 +106,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "VAELoader"
+        "Node name for S&R": "VAELoader",
+        "models": [
+          {
+            "name": "flux2-vae.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors",
+            "directory": "vae"
+          }
+        ]
       },
       "widgets_values": [
         "flux2-vae.safetensors"
@@ -297,6 +318,54 @@
       "widgets_values": [
         "forceedit/flux3_klein_chain"
       ]
+    },
+    {
+      "id": 8,
+      "type": "MarkdownNote",
+      "pos": [
+        -960,
+        0
+      ],
+      "size": [
+        440,
+        640
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Model links",
+      "properties": {},
+      "widgets_values": [
+        "## Model links\n\n**diffusion_models**\n\n- [flux3-image-klein-int8-convrot.safetensors](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/diffusion_models/flux3-image-klein-int8-convrot.safetensors) (5.43 GB)\n\n**text_encoders**\n\n- [qwen3vl_4b_int8_convrot.safetensors](https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/text_encoders/qwen3vl_4b_int8_convrot.safetensors) (4.52 GB)\n\n**vae**\n\n- [flux2-vae.safetensors](https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors) (320.6 MB)\n\n**loras**\n\n- [forceedit_flux3_image_klein.safetensors](https://huggingface.co/theunlikely/ForceEdit-ComfyUI/resolve/main/forceedit_flux3_image_klein.safetensors) (56.5 MB)\n\nThe ForceEdit LoRA comes from [ming0531/ForceEdit](https://huggingface.co/ming0531/ForceEdit/tree/main/flux3_image_klein), converted for ComfyUI's own LoRA loader ([theunlikely/ForceEdit-ComfyUI](https://huggingface.co/theunlikely/ForceEdit-ComfyUI)).\n\n## Model storage location\n\n```\n\ud83d\udcc2 ComfyUI/\n\u2514\u2500\u2500 \ud83d\udcc2 models/\n    \u251c\u2500\u2500 \ud83d\udcc2 diffusion_models/\n    \u2502   \u2514\u2500\u2500 flux3-image-klein-int8-convrot.safetensors\n    \u251c\u2500\u2500 \ud83d\udcc2 text_encoders/\n    \u2502   \u2514\u2500\u2500 qwen3vl_4b_int8_convrot.safetensors\n    \u251c\u2500\u2500 \ud83d\udcc2 vae/\n    \u2502   \u2514\u2500\u2500 flux2-vae.safetensors\n    \u2514\u2500\u2500 \ud83d\udcc2 loras/\n        \u2514\u2500\u2500 forceedit_flux3_image_klein.safetensors\n```\n\nIf a file is missing when the workflow opens, ComfyUI offers to download it."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 9,
+      "type": "MarkdownNote",
+      "pos": [
+        -480,
+        0
+      ],
+      "size": [
+        440,
+        640
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Usage",
+      "properties": {},
+      "widgets_values": [
+        "## What this does\n\nRuns a ForceEdit edit chain on flux-3-image-klein in one **ForceEdit Multi-Turn Sampler**. Each line of `instructions` is one turn, applied to the previous turn's result. Progressive Anchor Blending (PAB) pulls the areas no turn has edited back to the source, so they stay clean as edits pile up.\n\n## Getting started\n\n- Load your image in **Source image**. It is resized to about 1 megapixel (`megapixels`; 0 keeps its size).\n- Write one edit per line in `instructions`. The example mixes edits with \"Keep the image as is.\" turns, which show whether anything drifts.\n- `output`: `all turns` returns the source and every turn; use `final` for long chains.\n- Turn *i* uses seed + 1009 \u00d7 *i*.\n\n## Settings\n\n- **ForceEdit DSF LoRA**: strength 1.0, ForceEdit's recommended value for flux-3-image-klein.\n- **Sampling**: 16 steps, euler, simple scheduler, CFG 1. Steps, sampler and model patches follow ComfyUI's official template for this model.\n- `lambda_anchor` (0.9): how strongly the areas no turn has edited are pulled back to the anchor. 0 turns PAB off, for a plain chain to compare against.\n- `de_thresh` (8.5): the colour change (\u0394E) that counts as an edit. A turn that changes most of the image (`global_area_thresh`, `global_med_de_thresh`) counts as a global edit, and the anchor resets to its result."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
     }
   ],
   "links": [

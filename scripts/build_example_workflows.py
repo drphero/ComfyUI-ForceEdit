@@ -6,7 +6,8 @@ Usage: python scripts/build_example_workflows.py [http://127.0.0.1:8188 | object
 Widget order comes from a running ComfyUI's /object_info (with this node pack installed), or a saved
 copy of it. Model filenames, steps, CFG and model patches follow each backbone's official ComfyUI
 template. DSF LoRAs are ForceEdit's, converted for ComfyUI's own LoRA loader (scripts/convert_loras.py) and
-hosted at LORA_REPO; each LoRA node carries its download link and ForceEdit's recommended strength.
+hosted at LORA_REPO, at ForceEdit's recommended strength. Every loader node carries its file's download link
+(MODEL_FILES), and each workflow gets two notes: model links with sizes and storage locations, and usage.
 """
 import json
 import sys
@@ -19,6 +20,45 @@ OUT = Path(__file__).resolve().parent.parent / "example_workflows"
 WIDGET_TYPES = {"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"}
 OBJECT_INFO = {}
 LORA_REPO = "theunlikely/ForceEdit-ComfyUI"
+
+# Every model file the workflows load: (models folder, download URL, size in bytes). URLs are from each model's
+# official ComfyUI template. Loader nodes carry these as download links (ComfyUI offers to fetch missing files),
+# and each workflow's "Model links" note lists them.
+MODEL_FILES = {
+    "flux-2-klein-4b-fp8.safetensors": ("diffusion_models", "https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors", 4070624520),
+    "qwen_3_4b.safetensors": ("text_encoders", "https://huggingface.co/Comfy-Org/flux2-klein/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors", 8044982048),
+    "flux2-vae.safetensors": ("vae", "https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors", 336213556),
+    "flux3-image-klein-int8-convrot.safetensors": ("diffusion_models", "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/diffusion_models/flux3-image-klein-int8-convrot.safetensors", 5827874779),
+    "qwen3vl_4b_int8_convrot.safetensors": ("text_encoders", "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/text_encoders/qwen3vl_4b_int8_convrot.safetensors", 4858559240),
+    "flux1-dev-kontext_fp8_scaled.safetensors": ("diffusion_models", "https://huggingface.co/Comfy-Org/flux1-kontext-dev_ComfyUI/resolve/main/split_files/diffusion_models/flux1-dev-kontext_fp8_scaled.safetensors", 11904640136),
+    "clip_l.safetensors": ("text_encoders", "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/clip_l.safetensors", 246144152),
+    "t5xxl_fp8_e4m3fn_scaled.safetensors": ("text_encoders", "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/t5xxl_fp8_e4m3fn_scaled.safetensors", 5157348688),
+    "ae.safetensors": ("vae", "https://huggingface.co/Comfy-Org/Lumina_Image_2.0_Repackaged/resolve/main/split_files/vae/ae.safetensors", 335304388),
+    "fibo2_edit_turbo_int8_convrot.safetensors": ("diffusion_models", "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/diffusion_models/fibo2_edit_turbo_int8_convrot.safetensors", 8408562474),
+    "qwen3vl_4b_bf16.safetensors": ("text_encoders", "https://huggingface.co/Comfy-Org/Fibo-2.0/resolve/main/text_encoders/qwen3vl_4b_bf16.safetensors", 8875719384),
+    "qwen_image_edit_2511_fp8mixed.safetensors": ("diffusion_models", "https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI/resolve/main/split_files/diffusion_models/qwen_image_edit_2511_fp8mixed.safetensors", 20533762817),
+    "qwen_2.5_vl_7b_fp8_scaled.safetensors": ("text_encoders", "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors", 9384670680),
+    "qwen_image_vae.safetensors": ("vae", "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors", 253806246),
+    "qwen_image_2.1_turbo_int8_convrot.safetensors": ("diffusion_models", "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors", 7256787829),
+    "qwen3vl_8b_int8_convrot.safetensors": ("text_encoders", "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors", 9350798360),
+    "qwen_image_2.1_vae_bf16.safetensors": ("vae", "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/vae/qwen_image_2.1_vae_bf16.safetensors", 675509688),
+    "joyai_image_edit_int8_convrot.safetensors": ("diffusion_models", "https://huggingface.co/Comfy-Org/JoyAI-Image-Edit/resolve/main/diffusion_models/joyai_image_edit_int8_convrot.safetensors", 16433221208),
+    "qwen3vl_8b_joyimage_edit_int8_convrot.safetensors": ("text_encoders", "https://huggingface.co/Comfy-Org/JoyAI-Image-Edit/resolve/main/text_encoders/qwen3vl_8b_joyimage_edit_int8_convrot.safetensors", 10064089100),
+    "wan_2.1_vae.safetensors": ("vae", "https://huggingface.co/Comfy-Org/JoyAI-Image-Edit/resolve/main/vae/wan_2.1_vae.safetensors", 253815318),
+    "sensenova_u1.6_8b_mot_int8_convrot.safetensors": ("checkpoints", "https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/checkpoints/sensenova_u1.6_8b_mot_int8_convrot.safetensors", 17628895236),
+    "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors": ("loras", "https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/loras/sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors", 814855596),
+}
+# ForceEdit's LoRAs, converted by convert_loras.py and hosted at LORA_REPO.
+LORA_SIZES = {
+    "flux2_klein_4b": 54088128, "flux2_klein_9b": 99643976, "flux1_kontext_dev": 141981168,
+    "flux3_image_klein": 59201504, "fibo_20_edit_turbo": 86047064, "qwen_image_edit_2511": 94503912,
+    "qwen_image_21_turbo": 33589200, "joyai_image_edit": 63092248, "sensenova_u15_8b": 101918224,
+    "sensenova_u16_8b": 101918224,
+}
+for _subfolder, _size in LORA_SIZES.items():
+    _name = BACKBONES[_subfolder].output_name
+    MODEL_FILES[_name] = ("loras", f"https://huggingface.co/{LORA_REPO}/resolve/main/{_name}", _size)
+FOLDER_ORDER = ("diffusion_models", "checkpoints", "text_encoders", "vae", "loras")
 
 
 def load_object_info(source):
@@ -54,11 +94,15 @@ def default_value(spec, options):
     return {"INT": 0, "FLOAT": 0.0, "STRING": "", "BOOLEAN": False}[spec]
 
 
-def to_ui(api, lanes=None, lane_titles=None):
+NOTE_HEIGHT = 640
+
+
+def to_ui(api, lanes=None, lane_titles=None, notes=()):
     """API-format graph -> UI-format workflow.
 
     Nodes are laid out left to right by dependency depth within their lane; lane 0 (loaders, setup) is the top
-    row and each further lane (one per turn) is a row below it, framed by a titled group.
+    row and each further lane (one per turn) is a row below it, framed by a titled group. `notes` are
+    (title, markdown) pairs, placed as MarkdownNote nodes left of the top row.
     """
     lanes = lanes or {}
     depth = {}
@@ -128,8 +172,10 @@ def to_ui(api, lanes=None, lane_titles=None):
         nodes[nid] = {"id": int(nid), "type": kind, "pos": [0, 0], "size": [360, height], "flags": {}, "order": order,
                       "mode": 0, "inputs": slots, "outputs": outputs,
                       "properties": {"Node name for S&R": kind}, "widgets_values": widgets}
-        if node.get("_models"):
-            nodes[nid]["properties"]["models"] = node["_models"]  # the frontend offers to download missing ones
+        files = [v for v in node["inputs"].values() if isinstance(v, str) and v in MODEL_FILES]
+        if files:  # the frontend offers to download missing ones
+            nodes[nid]["properties"]["models"] = [
+                {"name": f, "url": MODEL_FILES[f][1], "directory": MODEL_FILES[f][0]} for f in files]
         if node["_meta"]["title"] != kind:
             nodes[nid]["title"] = node["_meta"]["title"]
     for nid, node in nodes.items():
@@ -145,9 +191,17 @@ def to_ui(api, lanes=None, lane_titles=None):
     for node in nodes.values():
         for out in node["outputs"]:
             out["links"] = out["links"] or None
+    note_ids = []
+    for i, (title, text) in enumerate(notes):
+        note_id = max(int(n) for n in api) + 1 + i
+        note_ids.append(note_id)
+        nodes[str(note_id)] = {"id": note_id, "type": "MarkdownNote", "pos": [-480 * (len(notes) - i), 0],
+                               "size": [440, NOTE_HEIGHT], "flags": {}, "order": len(api) + i, "mode": 0,
+                               "inputs": [], "outputs": [], "title": title, "properties": {},
+                               "widgets_values": [text], "color": "#222", "bgcolor": "#000"}
     groups, lane_y = [], 0
     for lane in sorted(placed):
-        column_y, bottom, right = {}, lane_y, 0
+        column_y, bottom, right = {}, lane_y + (NOTE_HEIGHT if lane == 0 and notes else 0), 0
         for nid, column, height in placed[lane]:
             x, y = column * 420, column_y.get(column, lane_y)
             column_y[column] = y + height + 60
@@ -158,7 +212,8 @@ def to_ui(api, lanes=None, lane_titles=None):
                            "bounding": [-30, lane_y - 80, right + 60, bottom - lane_y + 110],
                            "color": "#3f789e", "font_size": 24, "flags": {}})
         lane_y = bottom + 160
-    return {"last_node_id": max(int(n) for n in api), "last_link_id": len(links), "nodes": list(nodes.values()),
+    return {"last_node_id": max([int(n) for n in api] + note_ids), "last_link_id": len(links),
+            "nodes": list(nodes.values()),
             "links": links, "groups": groups, "config": {}, "extra": {}, "version": 0.4}
 
 # examples/example_chain.json from ForceEdit: local edits with keep turns in between.
@@ -177,32 +232,170 @@ PAB = dict(lambda_anchor=0.9, detector="lab", passing="pixel", adaptive_lambda=F
            de_thresh=8.5, dilate_px=24, feather_px=21, global_area_thresh=0.55, global_med_de_thresh=14.0)
 
 
+# --- Notes -----------------------------------------------------------------------------------------------------
+
+_FLUX_WIRING = ("The instruction goes through CLIPTextEncode, and **ReferenceLatent** attaches the blended latent "
+                "as the image to edit.")
+
+
+def _self_encoding(encoder):
+    return (f"**{encoder}** VAE-encodes the blended image itself, so **ForceEdit Set Reference Latent** swaps that "
+            "latent for PAB's exact blended latent.")
+
+
+_VL_WIRING = ("The blended image goes to the vision-language encoder with its VAE input left empty, so the encoder "
+              "adds no latent of its own, and **ReferenceLatent** attaches the blended latent.")
+# name, LoRA subfolder, sampling, per-turn wiring, working megapixels
+BACKBONE_NOTES = {
+    "flux2_klein_4b": ("FLUX.2-klein-4B", "flux2_klein_4b",
+                       "4 steps, euler, CFG 1, on Flux2Scheduler's resolution-aware schedule, which ForceEdit samples "
+                       "with (the `flux2` scheduler; in the per-turn graph, set **Flux2Scheduler**'s width and height "
+                       "to your working size).", _FLUX_WIRING, 1.0),
+    "flux3_klein": ("flux-3-image-klein", "flux3_image_klein", "16 steps, euler, simple scheduler, CFG 1.",
+                    _FLUX_WIRING, 1.0),
+    "flux1_kontext": ("FLUX.1-Kontext-dev", "flux1_kontext_dev",
+                      "20 steps, euler, simple scheduler, CFG 1, FLUX guidance 2.5.",
+                      _FLUX_WIRING + " **FluxGuidance** sets guidance 2.5.", 1.0),
+    "fibo2_edit_turbo": ("Fibo-2.0-edit-turbo", "fibo_20_edit_turbo", "4 steps, euler, simple scheduler, CFG 1.",
+                         _self_encoding("TextEncodeFibo2"), 1.0),
+    "qwen_image_edit_2511": ("Qwen-Image-Edit-2511", "qwen_image_edit_2511",
+                             "40 steps, euler, simple scheduler, CFG 4, with the template's ModelSamplingAuraFlow "
+                             "(shift 3.1) and CFGNorm patches.",
+                             _VL_WIRING + " FluxKontextMultiReferenceLatentMethod sets `index_timestep_zero`, as the "
+                             "official template does.", 1.0),
+    "qwen_image_21": ("Qwen-Image-2.1-Turbo", "qwen_image_21_turbo",
+                      "the Turbo model's fixed 8-step schedule (**ManualSigmas**, from ComfyUI's official Turbo "
+                      "template), euler, CFG 1.",
+                      _self_encoding("TextEncodeQwenImage21"), 1.0),
+    "joyai_image_edit": ("JoyAI-Image-Edit", "joyai_image_edit",
+                         "40 steps, euler, normal scheduler, CFG 4, with the template's CFGNorm patch.",
+                         _VL_WIRING, 1.0),
+    "sensenova_u16": ("SenseNova-U1.6-8B-MoT", "sensenova_u16_8b",
+                      "8 steps, euler, simple scheduler, CFG 1. SenseNova's own 8-step LoRA is applied before "
+                      "ForceEdit's.",
+                      "SenseNova has no VAE: the blended image goes into **HiDream-O1 Reference Images** and "
+                      "**SenseNova Conditioning**, and PAB Blend's latent is an empty canvas at the working size.",
+                      4.0),
+}
+
+
+def _megapixels(mp):
+    return f"{mp:g} megapixel{'' if mp == 1 else 's'}"
+
+
+def _size(n):
+    return f"{n / 2**30:.2f} GB" if n >= 2**30 else f"{n / 2**20:.1f} MB"
+
+
+def model_links_note(g, key):
+    """Download links and storage tree for every model file the graph loads."""
+    used = []
+    for node in g.nodes.values():
+        used += [v for v in node["inputs"].values() if isinstance(v, str) and v in MODEL_FILES and v not in used]
+    by_folder = {f: [n for n in used if MODEL_FILES[n][0] == f] for f in FOLDER_ORDER}
+    by_folder = {f: names for f, names in by_folder.items() if names}
+    lines = ["## Model links", ""]
+    for folder, names in by_folder.items():
+        lines += [f"**{folder}**", ""]
+        lines += [f"- [{n}]({MODEL_FILES[n][1]}) ({_size(MODEL_FILES[n][2])})" for n in names]
+        lines.append("")
+    subfolder = BACKBONE_NOTES[key][1]
+    lines += [f"The ForceEdit LoRA comes from [ming0531/ForceEdit](https://huggingface.co/ming0531/ForceEdit/tree/main/"
+              f"{subfolder}), converted for ComfyUI's own LoRA loader ([{LORA_REPO}](https://huggingface.co/"
+              f"{LORA_REPO})).", "", "## Model storage location", "", "```", "📂 ComfyUI/", "└── 📂 models/"]
+    folders = list(by_folder)
+    for i, folder in enumerate(folders):
+        last_folder = i == len(folders) - 1
+        lines.append(f"    {'└──' if last_folder else '├──'} 📂 {folder}/")
+        for j, name in enumerate(by_folder[folder]):
+            lines.append(f"    {'    ' if last_folder else '│   '}{'└──' if j == len(by_folder[folder]) - 1 else '├──'} {name}")
+    lines += ["```", "", "If a file is missing when the workflow opens, ComfyUI offers to download it."]
+    return "Note: Model links", "\n".join(lines)
+
+
+def _settings(key):
+    name, subfolder, sampling, _, _ = BACKBONE_NOTES[key]
+    return [
+        "## Settings",
+        "",
+        f"- **ForceEdit DSF LoRA**: strength {BACKBONES[subfolder].strength}, ForceEdit's recommended value for "
+        f"{name}.",
+        f"- **Sampling**: {sampling} Steps, sampler and model patches follow ComfyUI's official template for this model.",
+        f"- `lambda_anchor` ({PAB['lambda_anchor']}): how strongly the areas no turn has edited are pulled back to the "
+        "anchor. 0 turns PAB off, for a plain chain to compare against.",
+        f"- `de_thresh` ({PAB['de_thresh']}): the colour change (ΔE) that counts as an edit. A turn that changes most "
+        "of the image (`global_area_thresh`, `global_med_de_thresh`) counts as a global edit, and the anchor resets "
+        "to its result.",
+    ]
+
+
+def chain_usage_note(key):
+    name, _, _, _, megapixels = BACKBONE_NOTES[key]
+    lines = [
+        "## What this does",
+        "",
+        f"Runs a ForceEdit edit chain on {name} in one **ForceEdit Multi-Turn Sampler**. Each line of `instructions` "
+        "is one turn, applied to the previous turn's result. Progressive Anchor Blending (PAB) pulls the areas no "
+        "turn has edited back to the source, so they stay clean as edits pile up.",
+        "",
+        "## Getting started",
+        "",
+        f"- Load your image in **Source image**. It is resized to about {_megapixels(megapixels)} (`megapixels`; "
+        "0 keeps its size).",
+        "- Write one edit per line in `instructions`. The example mixes edits with \"Keep the image as is.\" turns, "
+        "which show whether anything drifts.",
+        "- `output`: `all turns` returns the source and every turn; use `final` for long chains.",
+        "- Turn *i* uses seed + 1009 × *i*.",
+        "",
+    ]
+    return "Note: Usage", "\n".join(lines + _settings(key))
+
+
+def per_turn_usage_note(key):
+    name, _, _, wiring, megapixels = BACKBONE_NOTES[key]
+    lines = [
+        "## What this does",
+        "",
+        f"Each titled group is one ForceEdit turn on {name}, wired by hand so you can inspect, mask or change it. "
+        f"**PAB Blend** gives the anchored reference image and latent. {wiring} The sample is decoded and "
+        "**PAB Commit** updates the anchor; its preview tints what the turn changed.",
+        "",
+        "## Getting started",
+        "",
+        f"- Load your image in **Source image**. **PAB Init** resizes it to about {_megapixels(megapixels)}.",
+        "- Edit each turn's instruction. To add a turn, copy a group and connect its **PAB Blend** to the previous "
+        "**PAB Commit**'s `pab` output.",
+        "- The `pab` state is never changed in place, so you can edit one turn and re-run from there.",
+        "- Turn *n* uses seed 42 + 1009 × (*n* − 1). PAB settings are on **PAB Init**.",
+        "",
+    ]
+    return "Note: Usage", "\n".join(lines + _settings(key))
+
+
 class Graph:
     def __init__(self):
         self.nodes = {}
         self.lanes = {}  # node id -> layout row; 0 is setup, n is turn n
         self.lane = 0
         self.lane_titles = {}
+        self.notes = []  # (title, markdown)
 
-    def add(self, class_type, title=None, models=None, **inputs):
+    def add(self, class_type, title=None, **inputs):
         node_id = str(len(self.nodes) + 1)
         self.nodes[node_id] = {"class_type": class_type, "inputs": inputs, "_meta": {"title": title or class_type}}
-        if models:
-            self.nodes[node_id]["_models"] = models
         self.lanes[node_id] = self.lane
         return node_id
 
     def write(self, name):
         OUT.mkdir(exist_ok=True)
-        (OUT / f"{name}.json").write_text(json.dumps(to_ui(self.nodes, self.lanes, self.lane_titles), indent=2) + "\n")
+        (OUT / f"{name}.json").write_text(json.dumps(to_ui(self.nodes, self.lanes, self.lane_titles, self.notes),
+                                                      indent=2) + "\n")
 
 
 def lora(g, model, subfolder):
     backbone = BACKBONES[subfolder]
-    name = backbone.output_name
-    url = f"https://huggingface.co/{LORA_REPO}/resolve/main/{name}"
-    return [g.add("LoraLoaderModelOnly", "ForceEdit DSF LoRA", models=[{"name": name, "url": url, "directory": "loras"}],
-                  model=model, lora_name=name, strength_model=backbone.strength), 0]
+    return [g.add("LoraLoaderModelOnly", "ForceEdit DSF LoRA", model=model, lora_name=backbone.output_name,
+                  strength_model=backbone.strength), 0]
 
 
 def standard_loaders(g, unet, clip, clip_type, vae, lora_subfolder):
@@ -246,10 +439,8 @@ def load_backbone(g, key):
         return [g.add("CFGNorm", model=model, strength=1.0), 0], clip, vae
     if key == "sensenova_u16":
         ckpt = g.add("CheckpointLoaderSimple", ckpt_name="sensenova_u1.6_8b_mot_int8_convrot.safetensors")
-        step_lora = "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors"
-        model = [g.add("LoraLoaderModelOnly", "SenseNova 8-step LoRA", model=[ckpt, 0], lora_name=step_lora,
-                       strength_model=1.0, models=[{"name": step_lora, "directory": "loras",
-                                                    "url": f"https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/loras/{step_lora}"}]), 0]
+        model = [g.add("LoraLoaderModelOnly", "SenseNova 8-step LoRA", model=[ckpt, 0],
+                       lora_name="sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors", strength_model=1.0), 0]
         return lora(g, model, "sensenova_u16_8b"), [ckpt, 1], [ckpt, 2]
     raise KeyError(key)
 
@@ -265,6 +456,7 @@ def chain(name, key, megapixels=1.0, sigmas=None, **sampling):
     out = g.add("ForceEditMultiTurnSampler", model=model, clip=clip, vae=vae, image=image, instructions=CHAIN,
                 seed=42, megapixels=megapixels, output="all turns", **{**dict(guidance=2.5), **sampling}, **PAB)
     g.add("SaveImage", images=[out, 0], filename_prefix=f"forceedit/{name}")
+    g.notes = [model_links_note(g, key), chain_usage_note(key)]
     g.write(name)
 
 
@@ -316,6 +508,7 @@ def per_turn(name, key, turns, encode, sample, megapixels=1.0):
               opacity=0.5)
         g.add("SaveImage", images=[commit, 1], filename_prefix=f"forceedit/{name}_turn{turn}")
         pab = [commit, 0]
+    g.notes = [model_links_note(g, key), per_turn_usage_note(key)]
     g.write(name)
 
 

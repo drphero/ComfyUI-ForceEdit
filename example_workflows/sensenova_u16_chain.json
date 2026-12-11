@@ -1,5 +1,5 @@
 {
-  "last_node_id": 6,
+  "last_node_id": 8,
   "last_link_id": 7,
   "nodes": [
     {
@@ -41,7 +41,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "CheckpointLoaderSimple"
+        "Node name for S&R": "CheckpointLoaderSimple",
+        "models": [
+          {
+            "name": "sensenova_u1.6_8b_mot_int8_convrot.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/checkpoints/sensenova_u1.6_8b_mot_int8_convrot.safetensors",
+            "directory": "checkpoints"
+          }
+        ]
       },
       "widgets_values": [
         "sensenova_u1.6_8b_mot_int8_convrot.safetensors"
@@ -120,8 +127,8 @@
         "models": [
           {
             "name": "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
-            "directory": "loras",
-            "url": "https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/loras/sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors"
+            "url": "https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/loras/sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
+            "directory": "loras"
           }
         ]
       },
@@ -292,6 +299,54 @@
       "widgets_values": [
         "forceedit/sensenova_u16_chain"
       ]
+    },
+    {
+      "id": 7,
+      "type": "MarkdownNote",
+      "pos": [
+        -960,
+        0
+      ],
+      "size": [
+        440,
+        640
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Model links",
+      "properties": {},
+      "widgets_values": [
+        "## Model links\n\n**checkpoints**\n\n- [sensenova_u1.6_8b_mot_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/checkpoints/sensenova_u1.6_8b_mot_int8_convrot.safetensors) (16.42 GB)\n\n**loras**\n\n- [sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors](https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/loras/sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors) (777.1 MB)\n- [forceedit_sensenova_u16_8b.safetensors](https://huggingface.co/theunlikely/ForceEdit-ComfyUI/resolve/main/forceedit_sensenova_u16_8b.safetensors) (97.2 MB)\n\nThe ForceEdit LoRA comes from [ming0531/ForceEdit](https://huggingface.co/ming0531/ForceEdit/tree/main/sensenova_u16_8b), converted for ComfyUI's own LoRA loader ([theunlikely/ForceEdit-ComfyUI](https://huggingface.co/theunlikely/ForceEdit-ComfyUI)).\n\n## Model storage location\n\n```\n\ud83d\udcc2 ComfyUI/\n\u2514\u2500\u2500 \ud83d\udcc2 models/\n    \u251c\u2500\u2500 \ud83d\udcc2 checkpoints/\n    \u2502   \u2514\u2500\u2500 sensenova_u1.6_8b_mot_int8_convrot.safetensors\n    \u2514\u2500\u2500 \ud83d\udcc2 loras/\n        \u251c\u2500\u2500 sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors\n        \u2514\u2500\u2500 forceedit_sensenova_u16_8b.safetensors\n```\n\nIf a file is missing when the workflow opens, ComfyUI offers to download it."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 8,
+      "type": "MarkdownNote",
+      "pos": [
+        -480,
+        0
+      ],
+      "size": [
+        440,
+        640
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Usage",
+      "properties": {},
+      "widgets_values": [
+        "## What this does\n\nRuns a ForceEdit edit chain on SenseNova-U1.6-8B-MoT in one **ForceEdit Multi-Turn Sampler**. Each line of `instructions` is one turn, applied to the previous turn's result. Progressive Anchor Blending (PAB) pulls the areas no turn has edited back to the source, so they stay clean as edits pile up.\n\n## Getting started\n\n- Load your image in **Source image**. It is resized to about 4 megapixels (`megapixels`; 0 keeps its size).\n- Write one edit per line in `instructions`. The example mixes edits with \"Keep the image as is.\" turns, which show whether anything drifts.\n- `output`: `all turns` returns the source and every turn; use `final` for long chains.\n- Turn *i* uses seed + 1009 \u00d7 *i*.\n\n## Settings\n\n- **ForceEdit DSF LoRA**: strength 1.0, ForceEdit's recommended value for SenseNova-U1.6-8B-MoT.\n- **Sampling**: 8 steps, euler, simple scheduler, CFG 1. SenseNova's own 8-step LoRA is applied before ForceEdit's. Steps, sampler and model patches follow ComfyUI's official template for this model.\n- `lambda_anchor` (0.9): how strongly the areas no turn has edited are pulled back to the anchor. 0 turns PAB off, for a plain chain to compare against.\n- `de_thresh` (8.5): the colour change (\u0394E) that counts as an edit. A turn that changes most of the image (`global_area_thresh`, `global_med_de_thresh`) counts as a global edit, and the anchor resets to its result."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
     }
   ],
   "links": [

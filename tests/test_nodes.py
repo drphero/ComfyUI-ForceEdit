@@ -148,6 +148,7 @@ def _comfy_node_ids():
 
 
 WIDGET_TYPES = {"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"}
+FRONTEND_ONLY = {"MarkdownNote"}  # notes; never sent to the backend
 
 
 def test_example_workflows_are_wired_to_real_nodes():
@@ -162,7 +163,8 @@ def test_example_workflows_are_wired_to_real_nodes():
         assert isinstance(wf.get("nodes"), list) and isinstance(wf.get("links"), list), f"{path.name}: not UI format"
         nodes = {n["id"]: n for n in wf["nodes"]}
         for n in nodes.values():
-            assert n["type"] in known or n["type"] in ours, f"{path.name}#{n['id']}: unknown node {n['type']}"
+            assert n["type"] in known or n["type"] in ours or n["type"] in FRONTEND_ONLY, \
+                f"{path.name}#{n['id']}: unknown node {n['type']}"
         for link_id, src, src_slot, dst, dst_slot, kind in wf["links"]:
             assert nodes[dst]["inputs"][dst_slot]["link"] == link_id, f"{path.name}: link {link_id} not on its input"
             assert link_id in nodes[src]["outputs"][src_slot]["links"], f"{path.name}: link {link_id} not on its output"
@@ -188,6 +190,20 @@ def test_every_backbone_has_a_chain_and_a_per_turn_workflow():
         wf = json.loads((Path(__file__).parent.parent / "example_workflows" / f"{backbone}_per_turn.json").read_text())
         commits = [n for n in wf["nodes"] if n["type"] == "ForceEditPABCommit"]
         assert len(wf["groups"]) == len(commits) >= 2, f"{backbone}: one titled group per turn"
+
+
+def test_every_model_file_has_a_download_link_and_is_listed_in_the_notes():
+    for path in sorted((Path(__file__).parent.parent / "example_workflows").glob("*.json")):
+        wf = json.loads(path.read_text())
+        notes = {n["title"]: n["widgets_values"][0] for n in wf["nodes"] if n["type"] == "MarkdownNote"}
+        assert set(notes) == {"Note: Model links", "Note: Usage"}, path.name
+        for n in wf["nodes"]:
+            files = [v for v in n.get("widgets_values") or [] if isinstance(v, str) and v.endswith(".safetensors")]
+            links = {m["name"]: m for m in n["properties"].get("models", [])}
+            for f in files:
+                assert f in links, f"{path.name}#{n['id']}: no download link for {f}"
+                assert links[f]["url"].startswith("https://huggingface.co/") and links[f]["url"].endswith("/" + f)
+                assert f"[{f}]({links[f]['url']})" in notes["Note: Model links"], f"{path.name}: {f} not in the note"
 
 
 class ExplodingVAE:

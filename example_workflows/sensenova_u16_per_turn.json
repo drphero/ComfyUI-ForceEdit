@@ -1,5 +1,5 @@
 {
-  "last_node_id": 35,
+  "last_node_id": 37,
   "last_link_id": 71,
   "nodes": [
     {
@@ -55,7 +55,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "CheckpointLoaderSimple"
+        "Node name for S&R": "CheckpointLoaderSimple",
+        "models": [
+          {
+            "name": "sensenova_u1.6_8b_mot_int8_convrot.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/checkpoints/sensenova_u1.6_8b_mot_int8_convrot.safetensors",
+            "directory": "checkpoints"
+          }
+        ]
       },
       "widgets_values": [
         "sensenova_u1.6_8b_mot_int8_convrot.safetensors"
@@ -134,8 +141,8 @@
         "models": [
           {
             "name": "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
-            "directory": "loras",
-            "url": "https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/loras/sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors"
+            "url": "https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/loras/sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
+            "directory": "loras"
           }
         ]
       },
@@ -150,7 +157,7 @@
       "type": "CLIPTextEncode",
       "pos": [
         0,
-        754
+        800
       ],
       "size": [
         360,
@@ -188,7 +195,7 @@
       "type": "CLIPTextEncode",
       "pos": [
         0,
-        952
+        998
       ],
       "size": [
         360,
@@ -226,7 +233,7 @@
       "type": "CLIPTextEncode",
       "pos": [
         0,
-        1448
+        1494
       ],
       "size": [
         360,
@@ -264,7 +271,7 @@
       "type": "CLIPTextEncode",
       "pos": [
         0,
-        1646
+        1692
       ],
       "size": [
         360,
@@ -302,7 +309,7 @@
       "type": "CLIPTextEncode",
       "pos": [
         0,
-        2142
+        2188
       ],
       "size": [
         360,
@@ -340,7 +347,7 @@
       "type": "CLIPTextEncode",
       "pos": [
         0,
-        2340
+        2386
       ],
       "size": [
         360,
@@ -495,7 +502,7 @@
       "type": "ForceEditPABBlend",
       "pos": [
         0,
-        1150
+        1196
       ],
       "size": [
         360,
@@ -538,7 +545,7 @@
       "type": "HiDreamO1ReferenceImages",
       "pos": [
         420,
-        754
+        800
       ],
       "size": [
         360,
@@ -595,7 +602,7 @@
       "type": "SenseNovaConditioning",
       "pos": [
         840,
-        754
+        800
       ],
       "size": [
         360,
@@ -660,7 +667,7 @@
       "type": "KSampler",
       "pos": [
         1260,
-        754
+        800
       ],
       "size": [
         360,
@@ -720,7 +727,7 @@
       "type": "VAEDecode",
       "pos": [
         1680,
-        754
+        800
       ],
       "size": [
         360,
@@ -760,7 +767,7 @@
       "type": "ForceEditPABCommit",
       "pos": [
         2100,
-        754
+        800
       ],
       "size": [
         360,
@@ -837,7 +844,7 @@
       "type": "ForceEditPABPreview",
       "pos": [
         2520,
-        754
+        800
       ],
       "size": [
         360,
@@ -878,7 +885,7 @@
       "type": "SaveImage",
       "pos": [
         2520,
-        978
+        1024
       ],
       "size": [
         360,
@@ -913,7 +920,7 @@
       "type": "ForceEditPABBlend",
       "pos": [
         0,
-        1844
+        1890
       ],
       "size": [
         360,
@@ -956,7 +963,7 @@
       "type": "HiDreamO1ReferenceImages",
       "pos": [
         420,
-        1448
+        1494
       ],
       "size": [
         360,
@@ -1013,7 +1020,7 @@
       "type": "SenseNovaConditioning",
       "pos": [
         840,
-        1448
+        1494
       ],
       "size": [
         360,
@@ -1078,7 +1085,7 @@
       "type": "KSampler",
       "pos": [
         1260,
-        1448
+        1494
       ],
       "size": [
         360,
@@ -1138,7 +1145,7 @@
       "type": "VAEDecode",
       "pos": [
         1680,
-        1448
+        1494
       ],
       "size": [
         360,
@@ -1178,7 +1185,7 @@
       "type": "ForceEditPABCommit",
       "pos": [
         2100,
-        1448
+        1494
       ],
       "size": [
         360,
@@ -1255,7 +1262,7 @@
       "type": "ForceEditPABPreview",
       "pos": [
         2520,
-        1448
+        1494
       ],
       "size": [
         360,
@@ -1296,7 +1303,7 @@
       "type": "SaveImage",
       "pos": [
         2520,
-        1672
+        1718
       ],
       "size": [
         360,
@@ -1331,7 +1338,7 @@
       "type": "ForceEditPABBlend",
       "pos": [
         0,
-        2538
+        2584
       ],
       "size": [
         360,
@@ -1374,7 +1381,7 @@
       "type": "HiDreamO1ReferenceImages",
       "pos": [
         420,
-        2142
+        2188
       ],
       "size": [
         360,
@@ -1431,7 +1438,7 @@
       "type": "SenseNovaConditioning",
       "pos": [
         840,
-        2142
+        2188
       ],
       "size": [
         360,
@@ -1496,7 +1503,7 @@
       "type": "KSampler",
       "pos": [
         1260,
-        2142
+        2188
       ],
       "size": [
         360,
@@ -1556,7 +1563,7 @@
       "type": "VAEDecode",
       "pos": [
         1680,
-        2142
+        2188
       ],
       "size": [
         360,
@@ -1596,7 +1603,7 @@
       "type": "ForceEditPABCommit",
       "pos": [
         2100,
-        2142
+        2188
       ],
       "size": [
         360,
@@ -1670,7 +1677,7 @@
       "type": "ForceEditPABPreview",
       "pos": [
         2520,
-        2142
+        2188
       ],
       "size": [
         360,
@@ -1711,7 +1718,7 @@
       "type": "SaveImage",
       "pos": [
         2520,
-        2366
+        2412
       ],
       "size": [
         360,
@@ -1740,6 +1747,54 @@
       "widgets_values": [
         "forceedit/sensenova_u16_per_turn_turn3"
       ]
+    },
+    {
+      "id": 36,
+      "type": "MarkdownNote",
+      "pos": [
+        -960,
+        0
+      ],
+      "size": [
+        440,
+        640
+      ],
+      "flags": {},
+      "order": 35,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Model links",
+      "properties": {},
+      "widgets_values": [
+        "## Model links\n\n**checkpoints**\n\n- [sensenova_u1.6_8b_mot_int8_convrot.safetensors](https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/checkpoints/sensenova_u1.6_8b_mot_int8_convrot.safetensors) (16.42 GB)\n\n**loras**\n\n- [sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors](https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/loras/sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors) (777.1 MB)\n- [forceedit_sensenova_u16_8b.safetensors](https://huggingface.co/theunlikely/ForceEdit-ComfyUI/resolve/main/forceedit_sensenova_u16_8b.safetensors) (97.2 MB)\n\nThe ForceEdit LoRA comes from [ming0531/ForceEdit](https://huggingface.co/ming0531/ForceEdit/tree/main/sensenova_u16_8b), converted for ComfyUI's own LoRA loader ([theunlikely/ForceEdit-ComfyUI](https://huggingface.co/theunlikely/ForceEdit-ComfyUI)).\n\n## Model storage location\n\n```\n\ud83d\udcc2 ComfyUI/\n\u2514\u2500\u2500 \ud83d\udcc2 models/\n    \u251c\u2500\u2500 \ud83d\udcc2 checkpoints/\n    \u2502   \u2514\u2500\u2500 sensenova_u1.6_8b_mot_int8_convrot.safetensors\n    \u2514\u2500\u2500 \ud83d\udcc2 loras/\n        \u251c\u2500\u2500 sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors\n        \u2514\u2500\u2500 forceedit_sensenova_u16_8b.safetensors\n```\n\nIf a file is missing when the workflow opens, ComfyUI offers to download it."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
+    },
+    {
+      "id": 37,
+      "type": "MarkdownNote",
+      "pos": [
+        -480,
+        0
+      ],
+      "size": [
+        440,
+        640
+      ],
+      "flags": {},
+      "order": 36,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "title": "Note: Usage",
+      "properties": {},
+      "widgets_values": [
+        "## What this does\n\nEach titled group is one ForceEdit turn on SenseNova-U1.6-8B-MoT, wired by hand so you can inspect, mask or change it. **PAB Blend** gives the anchored reference image and latent. SenseNova has no VAE: the blended image goes into **HiDream-O1 Reference Images** and **SenseNova Conditioning**, and PAB Blend's latent is an empty canvas at the working size. The sample is decoded and **PAB Commit** updates the anchor; its preview tints what the turn changed.\n\n## Getting started\n\n- Load your image in **Source image**. **PAB Init** resizes it to about 4 megapixels.\n- Edit each turn's instruction. To add a turn, copy a group and connect its **PAB Blend** to the previous **PAB Commit**'s `pab` output.\n- The `pab` state is never changed in place, so you can edit one turn and re-run from there.\n- Turn *n* uses seed 42 + 1009 \u00d7 (*n* \u2212 1). PAB settings are on **PAB Init**.\n\n## Settings\n\n- **ForceEdit DSF LoRA**: strength 1.0, ForceEdit's recommended value for SenseNova-U1.6-8B-MoT.\n- **Sampling**: 8 steps, euler, simple scheduler, CFG 1. SenseNova's own 8-step LoRA is applied before ForceEdit's. Steps, sampler and model patches follow ComfyUI's official template for this model.\n- `lambda_anchor` (0.9): how strongly the areas no turn has edited are pulled back to the anchor. 0 turns PAB off, for a plain chain to compare against.\n- `de_thresh` (8.5): the colour change (\u0394E) that counts as an edit. A turn that changes most of the image (`global_area_thresh`, `global_med_de_thresh`) counts as a global edit, and the anchor resets to its result."
+      ],
+      "color": "#222",
+      "bgcolor": "#000"
     }
   ],
   "links": [
@@ -2318,7 +2373,7 @@
       "title": "Turn 1: Add a small potted fern on the wooden side table.",
       "bounding": [
         -30,
-        674,
+        720,
         2940,
         644
       ],
@@ -2331,7 +2386,7 @@
       "title": "Turn 2: Keep the image as is.",
       "bounding": [
         -30,
-        1368,
+        1414,
         2940,
         644
       ],
@@ -2344,7 +2399,7 @@
       "title": "Turn 3: Change the throw pillow on the sofa to warm terracotta linen.",
       "bounding": [
         -30,
-        2062,
+        2108,
         2940,
         644
       ],
