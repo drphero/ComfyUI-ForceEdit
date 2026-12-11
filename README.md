@@ -33,7 +33,7 @@ Not run yet: the FLUX.2-klein-9B workflows. SenseNova-U1.5 has a converted LoRA 
 Other edit models that take their reference through `ReferenceLatent` fall back to the generic latent variant. GLM-Image isn't loadable in ComfyUI, so it isn't covered.
 
 **PAB variants:**
-- **Latent**: the anchor lives in the model's latent space, as in ForceEdit's `ForceEditSession`. These are the only backbones that support `passing = latent` and the `latent` detector (FLUX.2-format latents only).
+- **Latent**: the anchor lives in the model's latent space, as in ForceEdit's `ForceEditSession`. Only these backbones support `passing = latent`. The `latent` detector also needs FLUX.2-format latents (FLUX.2-klein, flux-3-image-klein, Fibo 2.0), since its thresholds were tuned on them.
 - **Dual encoder**: these editors also show the reference image to a vision-language encoder, so PAB keeps an RGB anchor alongside the latent one (`update_dual_encoder_anchors`).
 - **Pixel**: VAE-free models are anchored directly in RGB.
 
@@ -76,19 +76,22 @@ pip install -r ComfyUI-ForceEdit/requirements.txt
 
 ForceEdit's LoRAs ([ming0531/ForceEdit](https://huggingface.co/ming0531/ForceEdit)) were trained with diffusers module names, which ComfyUI's LoRA loader can't map for flux-3, Fibo 2.0, JoyAI or SenseNova. [theunlikely/ForceEdit-ComfyUI](https://huggingface.co/theunlikely/ForceEdit-ComfyUI) holds the same LoRAs converted to ComfyUI's layer names, as `forceedit_<name>.safetensors`. Put them in `models/loras` and apply them with ComfyUI's **LoraLoaderModelOnly** at the strength in the table above (ForceEdit's recommended scale). The example workflows link each file, so ComfyUI offers to download a missing one.
 
-The conversion doesn't change what the LoRA does. Where ComfyUI fuses projections that the LoRA trained separately (query, key and value in one weight), their LoRAs are stacked into one of rank 48 whose updates are identical to the originals. `scripts/convert_loras.py` rebuilds the files from ForceEdit's repo and checks each against the original. It needs a ComfyUI checkout but no model weights or GPU:
-
-```bash
-python scripts/convert_loras.py --comfyui /path/to/ComfyUI --out ./forceedit-comfyui
-```
+The conversion doesn't change what the LoRA does. Where ComfyUI fuses projections that the LoRA trained separately (query, key and value in one weight), their LoRAs are stacked into one higher-rank LoRA whose updates are identical to the originals. Each file was checked against the original layer by layer.
 
 ## Example workflows
 
-`example_workflows/` holds two workflows per backbone: `<backbone>_chain` runs the whole chain in one Multi-Turn Sampler, and `<backbone>_per_turn` wires each turn by hand (one titled group per turn) with that backbone's own edit conditioning, so you can inspect, mask or change a turn. The per-turn graphs show each wiring from the table above: ReferenceLatent for the FLUX family, an encoder without a VAE plus ReferenceLatent for Qwen-Image-Edit-2511 and JoyAI, Set Reference Latent for Qwen-Image-2.1 and Fibo 2.0, and HiDream-O1 Reference Images into SenseNova Conditioning for SenseNova. They use the model files from ComfyUI's official templates for each backbone. Each workflow has two notes: model links (sizes and where each file goes) and usage. ComfyUI offers to download any missing model file, except those from gated repos (FLUX.2-klein-9B and flux-3-image-klein): accept their license on Hugging Face and download them yourself. Open them from the Templates menu (under Extensions → ComfyUI-ForceEdit) or drag a file onto the canvas, then set `source.png` to your image. To regenerate them, run `python scripts/build_example_workflows.py <ComfyUI URL>` against a running ComfyUI with this pack installed; it reads widget order from `/object_info`.
+`example_workflows/` holds two workflows per backbone:
+- `<backbone>_chain` runs the whole chain in one Multi-Turn Sampler.
+- `<backbone>_per_turn` wires each turn by hand (one titled group per turn) with that backbone's own edit conditioning, so you can inspect, mask or change a turn. These graphs show each wiring from the table above: ReferenceLatent for the FLUX family, an encoder without a VAE plus ReferenceLatent for Qwen-Image-Edit-2511 and JoyAI, Set Reference Latent for Qwen-Image-2.1 and Fibo 2.0, and HiDream-O1 Reference Images into SenseNova Conditioning for SenseNova.
+
+Open them from the Templates menu (under Extensions → ComfyUI-ForceEdit) or drag a file onto the canvas, then set `source.png` to your image. Each workflow has two notes: model links (sizes and where each file goes) and usage. The workflows use the model files from ComfyUI's official template for each backbone, and ComfyUI offers to download any that are missing. The exceptions are the files from gated repos (FLUX.2-klein-9B and flux-3-image-klein): accept their license on Hugging Face and download them yourself.
 
 ## Development
 
-`scripts/` (LoRA conversion, workflow generation, vendor sync) and `tests/` are in the GitHub repo only; the Comfy Registry package leaves them out (`.comfyignore`). Pushing a `pyproject.toml` change to `main` publishes a new version to the registry through `.github/workflows/publish_action.yml`, which needs a `REGISTRY_ACCESS_TOKEN` secret holding a registry publishing key.
+`scripts/` holds the tools behind the files in this repo:
+- `convert_loras.py` rebuilds the converted LoRAs from ForceEdit's repo and checks each against the original. It needs a ComfyUI checkout but no model weights or GPU: `python scripts/convert_loras.py --comfyui /path/to/ComfyUI --out ./forceedit-comfyui`.
+- `build_example_workflows.py` regenerates the example workflows: `python scripts/build_example_workflows.py <ComfyUI URL>`, against a running ComfyUI with this pack installed (it reads widget order from `/object_info`).
+- `sync_vendor.py` refreshes the vendored ForceEdit modules: `python scripts/sync_vendor.py /path/to/ForceEdit`.
 
 ### Tests
 
@@ -100,4 +103,4 @@ The tests need no model weights: stand-in VAEs and samplers exercise every PAB p
 
 ## Credits
 
-`forceedit_nodes/vendor/forceedit/` holds unmodified copies of ForceEdit's `config.py`, `pab.py` and `image_ops.py` (Apache-2.0); see `NOTICE`. Refresh them with `python scripts/sync_vendor.py /path/to/ForceEdit`. If you use ForceEdit, please cite the ForceEdit paper.
+`forceedit_nodes/vendor/forceedit/` holds unmodified copies of ForceEdit's `config.py`, `pab.py` and `image_ops.py` (Apache-2.0); see `NOTICE`. If you use ForceEdit, please [cite the ForceEdit paper](https://github.com/ming053l/ForceEdit#citation).
