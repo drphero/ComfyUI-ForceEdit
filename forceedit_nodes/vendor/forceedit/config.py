@@ -1,0 +1,88 @@
+"""Typed configuration dataclasses for ForceEdit DSF training and PAB inference."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional
+
+
+@dataclass
+class PABConfig:
+    """Hyperparameters for Progressive Anchor Blending (PAB).
+
+    Passing regimes:
+      - `passing="pixel"` (default): inter-turn 8-bit pixel re-encoding (required for stateless
+        APIs/UIs, cross-tool editing, and VAE-free or dual-encoder backbones).
+      - `passing="latent"`: closed latent-only passing (`ForceEdit*`) with zero inter-turn VAE
+        encode/decode loss on single-backbone latent DiT chains.
+    """
+
+    lambda_anchor: float = 0.90
+    detector: str = "lab"  # "lab" or "latent"
+    passing: str = "pixel"  # "pixel" (pixel re-encoding) or "latent" (closed latent-only)
+    de_thresh: float = 8.5
+    min_area_frac: float = 0.0002
+    dilate_px: int = 24
+    feather_px: int = 21
+    tau_lat: float = 0.45
+    edge_weight: float = 0.65
+    global_raw_de_thresh: float = 12.0
+    global_area_thresh: float = 0.55
+    global_med_de_thresh: float = 14.0
+    latent_anchor_commit: bool = True  # In passing="latent", emit clean anchor z_anchor on local/keep turns
+    pixel_roundtrip: Optional[bool] = None  # Deprecated alias synced with `passing`
+    soft_mask: bool = False  # Continuous sigmoid confidence update (opt-in)
+    soft_temp: float = 0.08  # Sigmoid temperature for soft_mask
+    adaptive_lambda: bool = False  # Spatially-varying age/confidence-weighted blending (opt-in)
+    lambda_min: float = 0.70  # Blending weight on freshly edited tokens when adaptive_lambda=True
+    lambda_max: float = 0.96  # Blending weight on long-static background when adaptive_lambda=True
+    age_decay: float = 0.50  # Per-turn confidence recovery rate toward lambda_max
+
+    def __post_init__(self) -> None:
+        if self.passing not in ("pixel", "latent"):
+            raise ValueError(f"Unsupported passing mode '{self.passing}'; expected 'pixel' or 'latent'.")
+        if self.pixel_roundtrip is None:
+            self.pixel_roundtrip = self.passing == "pixel"
+        else:
+            rt = bool(self.pixel_roundtrip)
+            if self.passing == "pixel" and not rt:
+                self.passing = "latent"
+            elif self.passing == "latent" and rt:
+                raise ValueError(
+                    "Conflicting PABConfig: passing='latent' cannot be combined with pixel_roundtrip=True."
+                )
+            self.pixel_roundtrip = rt
+        if self.detector not in ("lab", "latent"):
+            raise ValueError(f"Unsupported detector '{self.detector}'; expected 'lab' or 'latent'.")
+        if not 0.0 <= self.lambda_anchor <= 1.0:
+            raise ValueError(f"lambda_anchor must be in [0, 1], got {self.lambda_anchor}.")
+        if self.soft_temp <= 0.0:
+            raise ValueError(f"soft_temp must be positive, got {self.soft_temp}.")
+        if not (0.0 <= self.lambda_min <= self.lambda_max <= 1.0):
+            raise ValueError(
+                f"Expected 0 <= lambda_min <= lambda_max <= 1, got ({self.lambda_min}, {self.lambda_max})."
+            )
+
+
+@dataclass
+class DSFConfig:
+    """Default hyperparameters for Debiased Self-Forcing (DSF) LoRA training."""
+
+    lora_rank: int = 16
+    warmup_iters: int = 5
+    total_iters: int = 380
+    student_interval: int = 5
+    cfg_scale: float = 2.0
+    student_lr: float = 4e-5
+    aux_lr: float = 8e-6
+    weight_decay: float = 0.01
+    grad_clip: float = 10.0
+    p_pixel_rt: float = 0.50
+    identity_weight: float = 0.25
+    adaptive_otsu: bool = True
+    affine_debias_strength: float = 0.0  # 0.0 = 1st-order DC debias; >0 adds 2nd-order std matching
+    keep_noise_std: float = 0.0  # >0 enables contractive Jacobian-Frobenius keep regularization
+    batch_cfg: bool = False  # Optional batched [cond, uncond] teacher pass (useful at microbatch=1)
+    rollout_reuse_steps: int = 1  # >1 reuses frozen-student rollouts across consecutive aux steps
+    weighted_exit: bool = True
+    save_every_student: int = 25
+    seed: int = 42

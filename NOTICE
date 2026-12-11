@@ -1,0 +1,8 @@
+ComfyUI-ForceEdit
+Copyright 2026 ComfyUI-ForceEdit contributors
+
+This product includes software from ForceEdit
+(https://github.com/ming053l/ForceEdit), licensed under the Apache License 2.0:
+forceedit_nodes/vendor/forceedit/{config.py,pab.py,image_ops.py} are unmodified
+copies of forceedit/{config.py,pab.py,image_ops.py}.
+Copyright Chia-Ming Lee, Ming-Ching Chang, Xin Li, Yu-Lun Liu, Chih-Chung Hsu.
