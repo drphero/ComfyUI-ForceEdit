@@ -185,7 +185,7 @@ def test_every_backbone_has_a_chain_and_a_per_turn_workflow():
     stems = {p.stem for p in (Path(__file__).parent.parent / "example_workflows").glob("*.json")}
     chains = {s[:-len("_chain")] for s in stems if s.endswith("_chain")}
     per_turn = {s[:-len("_per_turn")] for s in stems if s.endswith("_per_turn")}
-    assert len(chains) == 8 and chains == per_turn
+    assert len(chains) == 9 and chains == per_turn
     for backbone in per_turn:
         wf = json.loads((Path(__file__).parent.parent / "example_workflows" / f"{backbone}_per_turn.json").read_text())
         commits = [n for n in wf["nodes"] if n["type"] == "ForceEditPABCommit"]

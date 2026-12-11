@@ -28,6 +28,8 @@ MODEL_FILES = {
     "flux-2-klein-4b-fp8.safetensors": ("diffusion_models", "https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/main/flux-2-klein-4b-fp8.safetensors", 4070624520),
     "qwen_3_4b.safetensors": ("text_encoders", "https://huggingface.co/Comfy-Org/flux2-klein/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors", 8044982048),
     "flux2-vae.safetensors": ("vae", "https://huggingface.co/Comfy-Org/flux2-dev/resolve/main/split_files/vae/flux2-vae.safetensors", 336213556),
+    "flux-2-klein-9b.safetensors": ("diffusion_models", "https://huggingface.co/black-forest-labs/FLUX.2-klein-9B/resolve/main/flux-2-klein-9b.safetensors", 18157185168),
+    "qwen_3_8b_fp8mixed.safetensors": ("text_encoders", "https://huggingface.co/Comfy-Org/flux2-klein-9B/resolve/main/split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors", 8664848742),
     "flux3-image-klein-int8-convrot.safetensors": ("diffusion_models", "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/diffusion_models/flux3-image-klein-int8-convrot.safetensors", 5827874779),
     "qwen3vl_4b_int8_convrot.safetensors": ("text_encoders", "https://huggingface.co/black-forest-labs/flux-3-image-klein-comfy/resolve/main/text_encoders/qwen3vl_4b_int8_convrot.safetensors", 4858559240),
     "flux1-dev-kontext_fp8_scaled.safetensors": ("diffusion_models", "https://huggingface.co/Comfy-Org/flux1-kontext-dev_ComfyUI/resolve/main/split_files/diffusion_models/flux1-dev-kontext_fp8_scaled.safetensors", 11904640136),
@@ -58,6 +60,14 @@ LORA_SIZES = {
 for _subfolder, _size in LORA_SIZES.items():
     _name = BACKBONES[_subfolder].output_name
     MODEL_FILES[_name] = ("loras", f"https://huggingface.co/{LORA_REPO}/resolve/main/{_name}", _size)
+# Gated on Hugging Face: users accept the license there and download these themselves (ComfyUI's downloader can't).
+GATED_REPOS = {"black-forest-labs/FLUX.2-klein-9B", "black-forest-labs/flux-3-image-klein-comfy"}
+
+
+def _repo(url):
+    return url.removeprefix("https://huggingface.co/").split("/resolve/")[0]
+
+
 FOLDER_ORDER = ("diffusion_models", "checkpoints", "text_encoders", "vae", "loras")
 
 
@@ -259,6 +269,10 @@ BACKBONE_NOTES = {
                        "4 steps, euler, CFG 1, on Flux2Scheduler's resolution-aware schedule, which ForceEdit samples "
                        "with (the `flux2` scheduler; in the per-turn graph, set **Flux2Scheduler**'s width and height "
                        "to your working size).", _FLUX_WIRING, 1.0),
+    "flux2_klein_9b": ("FLUX.2-klein-9B", "flux2_klein_9b",
+                       "4 steps, euler, CFG 1, on Flux2Scheduler's resolution-aware schedule, which ForceEdit samples "
+                       "with (the `flux2` scheduler; in the per-turn graph, set **Flux2Scheduler**'s width and height "
+                       "to your working size).", _FLUX_WIRING, 1.0),
     "flux3_klein": ("flux-3-image-klein", "flux3_image_klein", "16 steps, euler, simple scheduler, CFG 1.",
                     _FLUX_WIRING, 1.0),
     "flux1_kontext": ("FLUX.1-Kontext-dev", "flux1_kontext_dev",
@@ -305,7 +319,11 @@ def model_links_note(g, key):
     lines = ["## Model links", ""]
     for folder, names in by_folder.items():
         lines += [f"**{folder}**", ""]
-        lines += [f"- [{n}]({MODEL_FILES[n][1]}) ({_size(MODEL_FILES[n][2])})" for n in names]
+        for n in names:
+            url, size = MODEL_FILES[n][1:]
+            gated = (f": gated, accept the license on [its page](https://huggingface.co/{_repo(url)}) first"
+                     if _repo(url) in GATED_REPOS else "")
+            lines.append(f"- [{n}]({url}) ({_size(size)}){gated}")
         lines.append("")
     subfolder = BACKBONE_NOTES[key][1]
     lines += [f"The ForceEdit LoRA comes from [ming0531/ForceEdit](https://huggingface.co/ming0531/ForceEdit/tree/main/"
@@ -317,8 +335,18 @@ def model_links_note(g, key):
         lines.append(f"    {'└──' if last_folder else '├──'} 📂 {folder}/")
         for j, name in enumerate(by_folder[folder]):
             lines.append(f"    {'    ' if last_folder else '│   '}{'└──' if j == len(by_folder[folder]) - 1 else '├──'} {name}")
-    lines += ["```", "", "If a file is missing when the workflow opens, ComfyUI offers to download it."]
+    gated = any(_repo(MODEL_FILES[n][1]) in GATED_REPOS for n in used)
+    lines += ["```", "", "If a file is missing when the workflow opens, ComfyUI offers to download it"
+              + (", except gated files: download those yourself after accepting the license." if gated else ".")]
     return "Note: Model links", "\n".join(lines)
+
+
+# Extra setting notes for some backbones.
+BACKBONE_TIPS = {
+    "flux2_klein_9b": "- **Model file**: BFL's full-precision checkpoint (16.9 GB). If it doesn't fit your GPU, set "
+                      "**Load Diffusion Model**'s `weight_dtype` to `fp8_e4m3fn`. The VAE is the full FLUX.2 VAE, as "
+                      "in the 4B workflows, rather than the official template's small decoder.",
+}
 
 
 def _settings(key):
@@ -334,7 +362,7 @@ def _settings(key):
         f"- `de_thresh` ({PAB['de_thresh']}): the colour change (ΔE) that counts as an edit. A turn that changes most "
         "of the image (`global_area_thresh`, `global_med_de_thresh`) counts as a global edit, and the anchor resets "
         "to its result.",
-    ]
+    ] + ([BACKBONE_TIPS[key]] if key in BACKBONE_TIPS else [])
 
 
 def chain_usage_note(key):
@@ -417,6 +445,9 @@ def load_backbone(g, key):
     if key == "flux2_klein_4b":
         return standard_loaders(g, "flux-2-klein-4b-fp8.safetensors", "qwen_3_4b.safetensors", "flux2",
                                 "flux2-vae.safetensors", "flux2_klein_4b")
+    if key == "flux2_klein_9b":
+        return standard_loaders(g, "flux-2-klein-9b.safetensors", "qwen_3_8b_fp8mixed.safetensors", "flux2",
+                                "flux2-vae.safetensors", "flux2_klein_9b")
     if key == "flux3_klein":
         return standard_loaders(g, "flux3-image-klein-int8-convrot.safetensors", "qwen3vl_4b_int8_convrot.safetensors",
                                 "flux3", "flux2-vae.safetensors", "flux3_image_klein")
@@ -536,7 +567,8 @@ def reference_latent_conditioning(guidance=None):
     return encode
 
 
-def flux2_klein_4b_per_turn():
+def klein_per_turn(key):
+    """FLUX.2-klein 4B or 9B: ReferenceLatent conditioning, sampled on Flux2Scheduler's schedule."""
     shared = {}  # one sampler and one schedule for every turn
 
     def sample(g, model, turn, positive, negative, latent):
@@ -548,7 +580,7 @@ def flux2_klein_4b_per_turn():
         noise = [g.add("RandomNoise", noise_seed=42 + 1009 * (turn - 1)), 0]
         return g.add("SamplerCustomAdvanced", f"Turn {turn}: sample", noise=noise, guider=guider,
                      sampler=shared["sampler"], sigmas=shared["sigmas"], latent_image=latent)
-    per_turn("flux2_klein_4b_per_turn", "flux2_klein_4b", TURNS, reference_latent_conditioning(), sample)
+    per_turn(f"{key}_per_turn", key, TURNS, reference_latent_conditioning(), sample)
 
 
 def flux3_klein_per_turn():
@@ -621,6 +653,7 @@ def sensenova_u16_per_turn():
 
 BUILDERS = (
     lambda: chain("flux2_klein_4b_chain", "flux2_klein_4b", steps=4, cfg=1.0, sampler_name="euler", scheduler="flux2"),
+    lambda: chain("flux2_klein_9b_chain", "flux2_klein_9b", steps=4, cfg=1.0, sampler_name="euler", scheduler="flux2"),
     lambda: chain("flux3_klein_chain", "flux3_klein", steps=16, cfg=1.0, sampler_name="euler", scheduler="simple"),
     lambda: chain("flux1_kontext_chain", "flux1_kontext", steps=20, cfg=1.0, sampler_name="euler", scheduler="simple",
                   guidance=2.5),
@@ -635,7 +668,7 @@ BUILDERS = (
     # SenseNova/HiDream-O1 is trained at about 4 megapixels, as its template uses.
     lambda: chain("sensenova_u16_chain", "sensenova_u16", megapixels=4.0, steps=8, cfg=1.0, sampler_name="euler",
                   scheduler="simple"),
-    flux2_klein_4b_per_turn, flux3_klein_per_turn, flux1_kontext_per_turn, fibo2_per_turn,
+    lambda: klein_per_turn("flux2_klein_4b"), lambda: klein_per_turn("flux2_klein_9b"), flux3_klein_per_turn, flux1_kontext_per_turn, fibo2_per_turn,
     qwen_image_edit_2511_per_turn, qwen_image_21_per_turn, joyai_per_turn, sensenova_u16_per_turn,
 )
 
