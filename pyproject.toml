@@ -6,6 +6,9 @@ license = {file = "LICENSE"}
 requires-python = ">=3.10"
 dependencies = ["opencv-python-headless>=4.9.0"]
 
+[project.urls]
+Repository = "https://github.com/drphero/ComfyUI-ForceEdit"
+
 [tool.comfy]
 PublisherId = ""
 DisplayName = "ComfyUI-ForceEdit"

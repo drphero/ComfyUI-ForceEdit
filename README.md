@@ -8,6 +8,15 @@ They run on ComfyUI's own model loaders, samplers and memory management, so no d
 
 Requires ComfyUI ≥ 0.46.
 
+## Status
+
+Tested on an RTX 4090 (24 GB) with ComfyUI 0.48.2:
+- **FLUX.2-klein-4B**: a 10-turn chain at 512 px gives results close to ForceEdit's own diffusers pipeline: similar fidelity to the source, and no anchor resets on either side.
+- **flux-3-image-klein, FLUX.1-Kontext-dev, Fibo-2.0-edit-turbo, Qwen-Image-2.1-Turbo, JoyAI-Image-Edit and SenseNova-U1.6**: the chain workflows run with the converted LoRAs, and the per-turn workflows reproduce the chains' turns exactly.
+- **Qwen-Image-Edit-2511**: the chain workflow ran with ForceEdit's original LoRA. The converted LoRA was checked layer by layer (identical weight updates) but not rendered.
+
+Not run yet: the FLUX.2-klein-9B workflows. SenseNova-U1.5 has a converted LoRA but no example workflow.
+
 ## Backbones
 
 | Backbone | ComfyUI model | How the reference enters | PAB variant | DSF LoRA (`forceedit_<name>.safetensors`) | LoRA strength |
@@ -32,7 +41,7 @@ Other edit models that take their reference through `ReferenceLatent` fall back 
 
 ```bash
 cd ComfyUI/custom_nodes
-git clone <this repo> ComfyUI-ForceEdit
+git clone https://github.com/drphero/ComfyUI-ForceEdit
 pip install -r ComfyUI-ForceEdit/requirements.txt
 ```
 
