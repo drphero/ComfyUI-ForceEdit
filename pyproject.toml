@@ -16,7 +16,7 @@ Documentation = "https://github.com/drphero/ComfyUI-ForceEdit#readme"
 "Bug Tracker" = "https://github.com/drphero/ComfyUI-ForceEdit/issues"
 
 [tool.comfy]
-PublisherId = ""
+PublisherId = "drphero"
 DisplayName = "ForceEdit"
 Icon = ""
 requires-comfyui = ">=0.48.2"

@@ -39,6 +39,14 @@ Other edit models that take their reference through `ReferenceLatent` fall back 
 
 ## Install
 
+From ComfyUI-Manager, search for **ForceEdit**, or with comfy-cli:
+
+```bash
+comfy node install comfyui-forceedit
+```
+
+Or from source:
+
 ```bash
 cd ComfyUI/custom_nodes
 git clone https://github.com/drphero/ComfyUI-ForceEdit
