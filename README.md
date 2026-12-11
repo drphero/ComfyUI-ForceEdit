@@ -17,7 +17,7 @@ Requires ComfyUI ≥ 0.46.
 | FLUX.1-Kontext-dev | `Flux` | `ReferenceLatent` | latent | `flux1_kontext_dev` | 1.0 |
 | Fibo-2.0-edit-turbo | `Fibo2` | `TextEncodeFibo2` + Set Reference Latent | latent | `fibo_20_edit_turbo` | 1.0 |
 | Qwen-Image-Edit-2511 | `QwenImage` | `TextEncodeQwenImageEditPlus` (no VAE) + `ReferenceLatent` | dual encoder | `qwen_image_edit_2511` | 0.75 |
-| Qwen-Image-2.1 | `QwenImage21` | `TextEncodeQwenImage21` + Set Reference Latent | dual encoder | `qwen_image_21_turbo` | 1.0 |
+| Qwen-Image-2.1-Turbo | `QwenImage21` | `TextEncodeQwenImage21` + Set Reference Latent | dual encoder | `qwen_image_21_turbo` | 1.0 |
 | JoyAI-Image-Edit | `JoyImage` | `TextEncodeJoyImageEdit` (no VAE) + `ReferenceLatent` | dual encoder | `joyai_image_edit` | 1.0 |
 | SenseNova-U1.5 / U1.6 | `SenseNovaU15` | `HiDream-O1 Reference Images` | pixel (VAE-free) | `sensenova_u15_8b`, `sensenova_u16_8b` | 1.0 |
 
@@ -43,6 +43,7 @@ pip install -r ComfyUI-ForceEdit/requirements.txt
   - Each turn blends, encodes with the backbone's own edit encoder, samples, decodes and commits.
   - Turn *i* uses `seed + 1009·i`, like ForceEdit's `run_chain`.
   - Choose the `flux2` scheduler for FLUX.2-klein; it is the resolution-aware schedule ForceEdit samples with.
+  - Connect `sigmas` (from ManualSigmas, for example) to sample on a fixed schedule instead of `steps` and `scheduler`. The Qwen-Image-2.1-Turbo workflows use the 8-step schedule from ComfyUI's official Turbo template.
   - Use `output = final` for long chains.
 - **ForceEdit PAB Init / Blend / Commit**: the same loop, one turn at a time, so you can inspect, mask or change models between turns.
   - Init: source → `pab`.

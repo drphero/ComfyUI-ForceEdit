@@ -94,7 +94,7 @@ def test_multi_turn_sampler_runs_the_chain(monkeypatch):
     vae = StubVAE()
     seen = []
 
-    def fake_sample(model, seed, steps, cfg, sampler_name, scheduler, positive, negative, latent, size):
+    def fake_sample(model, seed, steps, cfg, sampler_name, scheduler, positive, negative, latent, size, sigmas=None):
         # "Edit": take the reference image and paint the turn's square, like an editor would.
         ref = positive[0][1]["reference_latents"][-1]
         seen.append((seed, positive[0][1]["text"], ref))

@@ -1,6 +1,6 @@
 {
-  "last_node_id": 8,
-  "last_link_id": 7,
+  "last_node_id": 9,
+  "last_link_id": 8,
   "nodes": [
     {
       "id": 1,
@@ -30,7 +30,7 @@
         "Node name for S&R": "UNETLoader"
       },
       "widgets_values": [
-        "qwen_image_2.1_int8_convrot.safetensors",
+        "qwen_image_2.1_turbo_int8_convrot.safetensors",
         "default"
       ]
     },
@@ -137,6 +137,37 @@
       "title": "Source image"
     },
     {
+      "id": 7,
+      "type": "ManualSigmas",
+      "pos": [
+        0,
+        1024
+      ],
+      "size": [
+        360,
+        112
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "SIGMAS",
+          "type": "SIGMAS",
+          "links": [
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ManualSigmas"
+      },
+      "widgets_values": [
+        "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0"
+      ]
+    },
+    {
       "id": 2,
       "type": "LoraLoaderModelOnly",
       "pos": [
@@ -148,7 +179,7 @@
         164
       ],
       "flags": {},
-      "order": 4,
+      "order": 5,
       "mode": 0,
       "inputs": [
         {
@@ -194,7 +225,7 @@
         164
       ],
       "flags": {},
-      "order": 5,
+      "order": 6,
       "mode": 0,
       "inputs": [
         {
@@ -221,7 +252,7 @@
       ]
     },
     {
-      "id": 7,
+      "id": 8,
       "type": "ForceEditMultiTurnSampler",
       "pos": [
         1260,
@@ -229,10 +260,10 @@
       ],
       "size": [
         360,
-        896
+        922
       ],
       "flags": {},
-      "order": 6,
+      "order": 7,
       "mode": 0,
       "inputs": [
         {
@@ -254,6 +285,11 @@
           "name": "image",
           "type": "IMAGE",
           "link": 6
+        },
+        {
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": 7
         }
       ],
       "outputs": [
@@ -261,7 +297,7 @@
           "name": "images",
           "type": "IMAGE",
           "links": [
-            7
+            8
           ]
         },
         {
@@ -277,7 +313,7 @@
         "Add a small potted fern on the wooden side table.\nKeep the image as is.\nChange the throw pillow on the sofa to warm terracotta linen.\nKeep the image as is.\nRemove the coffee mug from the table.",
         42,
         "fixed",
-        25,
+        8,
         1.0,
         "euler",
         "simple",
@@ -297,7 +333,7 @@
       ]
     },
     {
-      "id": 8,
+      "id": 9,
       "type": "SaveImage",
       "pos": [
         1680,
@@ -308,13 +344,13 @@
         138
       ],
       "flags": {},
-      "order": 7,
+      "order": 8,
       "mode": 0,
       "inputs": [
         {
           "name": "images",
           "type": "IMAGE",
-          "link": 7
+          "link": 8
         }
       ],
       "outputs": [
@@ -353,7 +389,7 @@
       3,
       5,
       0,
-      7,
+      8,
       0,
       "MODEL"
     ],
@@ -361,7 +397,7 @@
       4,
       3,
       0,
-      7,
+      8,
       1,
       "CLIP"
     ],
@@ -369,7 +405,7 @@
       5,
       4,
       0,
-      7,
+      8,
       2,
       "VAE"
     ],
@@ -377,7 +413,7 @@
       6,
       6,
       0,
-      7,
+      8,
       3,
       "IMAGE"
     ],
@@ -386,6 +422,14 @@
       7,
       0,
       8,
+      4,
+      "SIGMAS"
+    ],
+    [
+      8,
+      8,
+      0,
+      9,
       0,
       "IMAGE"
     ]

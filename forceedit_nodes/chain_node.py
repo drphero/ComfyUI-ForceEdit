@@ -32,10 +32,12 @@ def parse_instructions(text: str) -> list[str]:
 FLUX2_SCHEDULER = "flux2"
 
 
-def sample_turn(model, seed, steps, cfg, sampler_name, scheduler, positive, negative, latent, size):
-    """One denoise from pure noise, as KSampler does; scheduler 'flux2' uses Flux2Scheduler's resolution-aware sigmas."""
-    sigmas = None
-    if scheduler == FLUX2_SCHEDULER:
+def sample_turn(model, seed, steps, cfg, sampler_name, scheduler, positive, negative, latent, size, sigmas=None):
+    """One denoise from pure noise, as KSampler does. Given sigmas replace steps and scheduler; scheduler 'flux2'
+    uses Flux2Scheduler's resolution-aware sigmas."""
+    if sigmas is not None:
+        scheduler = "simple"
+    elif scheduler == FLUX2_SCHEDULER:
         from comfy_extras.nodes_flux import Flux2Scheduler
 
         sigmas = Flux2Scheduler.execute(steps=steps, width=size[1], height=size[0]).result[0]
@@ -68,6 +70,9 @@ class ForceEditMultiTurnSampler(io.ComfyNode):
                 io.Combo.Input("scheduler", options=[FLUX2_SCHEDULER, *comfy.samplers.KSampler.SCHEDULERS], default="simple",
                                tooltip="'flux2' is Flux2Scheduler's resolution-aware schedule, which FLUX.2-klein "
                                        "and ForceEdit's own sampler use."),
+                io.Sigmas.Input("sigmas", optional=True,
+                                tooltip="Custom sigmas, e.g. from ManualSigmas; when connected they replace steps and "
+                                        "scheduler. Qwen-Image-2.1-Turbo uses a fixed 8-step schedule this way."),
                 io.Float.Input("guidance", default=2.5, min=0.0, max=100.0, step=0.1,
                                tooltip="FLUX guidance embedding (FLUX.1-Kontext); ignored by other backbones."),
                 io.Float.Input("megapixels", default=0.0, min=0.0, max=16.0, step=0.01,
@@ -84,7 +89,7 @@ class ForceEditMultiTurnSampler(io.ComfyNode):
 
     @classmethod
     def execute(cls, model, clip, vae, image, instructions, seed, steps, cfg, sampler_name, scheduler,
-                guidance, megapixels, output, **params) -> io.NodeOutput:
+                guidance, megapixels, output, sigmas=None, **params) -> io.NodeOutput:
         prompts = parse_instructions(instructions)
         if not prompts:
             raise ValueError("Give at least one instruction.")
@@ -98,7 +103,7 @@ class ForceEditMultiTurnSampler(io.ComfyNode):
             positive, negative = encode_turn(state.family, clip, vae, prompt, ref_latent, ref_image, guidance)
             latent = torch.zeros_like(sampler_latent(state, ref_latent))
             sampled = sample_turn(model, seed + idx * 1009, steps, cfg, sampler_name, scheduler, positive, negative, latent,
-                                  (state.height, state.width))
+                                  (state.height, state.width), sigmas)
             sampled = sampled.to(comfy.model_management.intermediate_device())
             state, frame, _ = commit(state, decode(sampled), sampled, encode, decode)
             # Long chains with output="final" keep only the latest frame in memory.

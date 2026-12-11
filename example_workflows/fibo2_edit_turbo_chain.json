@@ -191,7 +191,7 @@
       ],
       "size": [
         360,
-        896
+        922
       ],
       "flags": {},
       "order": 5,
@@ -216,6 +216,11 @@
           "name": "image",
           "type": "IMAGE",
           "link": 5
+        },
+        {
+          "name": "sigmas",
+          "type": "SIGMAS",
+          "link": null
         }
       ],
       "outputs": [

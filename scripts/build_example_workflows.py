@@ -170,6 +170,9 @@ CHAIN = "\n".join([
     "Remove the coffee mug from the table.",
 ])
 
+# Qwen-Image-2.1-Turbo's 8-step schedule, from ComfyUI's official Turbo image-edit template.
+QWEN21_TURBO_SIGMAS = "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0"
+
 PAB = dict(lambda_anchor=0.9, detector="lab", passing="pixel", adaptive_lambda=False, soft_mask=False,
            de_thresh=8.5, dilate_px=24, feather_px=21, global_area_thresh=0.55, global_med_de_thresh=14.0)
 
@@ -232,7 +235,7 @@ def load_backbone(g, key):
         model = [g.add("ModelSamplingAuraFlow", model=model, shift=3.1), 0]
         return [g.add("CFGNorm", model=model, strength=1.0), 0], clip, vae
     if key == "qwen_image_21":
-        model, clip, vae = standard_loaders(g, "qwen_image_2.1_int8_convrot.safetensors",
+        model, clip, vae = standard_loaders(g, "qwen_image_2.1_turbo_int8_convrot.safetensors",
                                             "qwen3vl_8b_int8_convrot.safetensors", "qwen_image",
                                             "qwen_image_2.1_vae_bf16.safetensors", "qwen_image_21_turbo")
         return [g.add("QwenImage21Cache", model=model, device="auto", dtype="default"), 0], clip, vae
@@ -251,11 +254,14 @@ def load_backbone(g, key):
     raise KeyError(key)
 
 
-def chain(name, key, megapixels=1.0, **sampling):
-    """The whole chain in one ForceEdit Multi-Turn Sampler."""
+def chain(name, key, megapixels=1.0, sigmas=None, **sampling):
+    """The whole chain in one ForceEdit Multi-Turn Sampler; `sigmas` (a ManualSigmas string) replaces the
+    scheduler."""
     g = Graph()
     model, clip, vae = load_backbone(g, key)
     image = [g.add("LoadImage", "Source image", image="source.png"), 0]
+    if sigmas:
+        sampling["sigmas"] = [g.add("ManualSigmas", sigmas=sigmas), 0]
     out = g.add("ForceEditMultiTurnSampler", model=model, clip=clip, vae=vae, image=image, instructions=CHAIN,
                 seed=42, megapixels=megapixels, output="all turns", **{**dict(guidance=2.5), **sampling}, **PAB)
     g.add("SaveImage", images=[out, 0], filename_prefix=f"forceedit/{name}")
@@ -267,6 +273,25 @@ def ksampler(steps, cfg, scheduler="simple"):
         return g.add("KSampler", f"Turn {turn}: sample", model=model, seed=42 + 1009 * (turn - 1), steps=steps,
                      cfg=cfg, sampler_name="euler", scheduler=scheduler, positive=positive, negative=negative,
                      latent_image=latent, denoise=1.0)
+    return sample
+
+
+def custom_sampler(sigmas, cfg):
+    """Per-turn sampling on fixed sigmas (SamplerCustomAdvanced), with the same seeds as the chain. The sigmas and
+    sampler nodes are shared, in the setup row."""
+    shared = {}
+
+    def sample(g, model, turn, positive, negative, latent):
+        if not shared:
+            lane, g.lane = g.lane, 0
+            shared["sigmas"] = [g.add("ManualSigmas", sigmas=sigmas), 0]
+            shared["sampler"] = [g.add("KSamplerSelect", sampler_name="euler"), 0]
+            g.lane = lane
+        noise = [g.add("RandomNoise", f"Turn {turn}: noise", noise_seed=42 + 1009 * (turn - 1)), 0]
+        guider = [g.add("CFGGuider", f"Turn {turn}: guider", model=model, positive=positive, negative=negative,
+                        cfg=cfg), 0]
+        return g.add("SamplerCustomAdvanced", f"Turn {turn}: sample", noise=noise, guider=guider,
+                     sampler=shared["sampler"], sigmas=shared["sigmas"], latent_image=latent)
     return sample
 
 
@@ -365,7 +390,7 @@ def qwen_image_21_per_turn():
                     negative_prompt="", vae=vae, resolution=0, **{"images.image_1": [blended, 1]})
         return tuple([g.add("ForceEditSetReferenceLatent", conditioning=[enc, i], latent=[blended, 0], index=0), 0]
                      for i in (0, 1))
-    per_turn("qwen_image_21_per_turn", "qwen_image_21", TURNS, encode, ksampler(25, 1.0))
+    per_turn("qwen_image_21_per_turn", "qwen_image_21", TURNS, encode, custom_sampler(QWEN21_TURBO_SIGMAS, 1.0))
 
 
 def joyai_per_turn():
@@ -402,7 +427,8 @@ BUILDERS = (
                   scheduler="simple"),
     lambda: chain("qwen_image_edit_2511_chain", "qwen_image_edit_2511", steps=40, cfg=4.0, sampler_name="euler",
                   scheduler="simple"),
-    lambda: chain("qwen_image_21_chain", "qwen_image_21", steps=25, cfg=1.0, sampler_name="euler", scheduler="simple"),
+    lambda: chain("qwen_image_21_chain", "qwen_image_21", steps=8, cfg=1.0, sampler_name="euler", scheduler="simple",
+                  sigmas=QWEN21_TURBO_SIGMAS),
     lambda: chain("joyai_image_edit_chain", "joyai_image_edit", steps=40, cfg=4.0, sampler_name="euler",
                   scheduler="normal"),
     # SenseNova/HiDream-O1 is trained at about 4 megapixels, as its template uses.
