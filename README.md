@@ -1,0 +1,72 @@
+# ComfyUI-ForceEdit
+
+Native ComfyUI nodes for [ForceEdit](https://github.com/ming053l/ForceEdit), a method for long multi-turn image editing. The nodes provide:
+- **Progressive Anchor Blending (PAB)**: one constant-memory anchor that keeps untouched regions clean while edits accumulate.
+- **Debiased Self-Forcing (DSF) LoRAs**.
+
+They run on ComfyUI's own model loaders, samplers and memory management, so no diffusers pipeline is involved.
+
+Requires ComfyUI ≥ 0.46.
+
+## Backbones
+
+| Backbone | ComfyUI model | How the reference enters | PAB variant | DSF LoRA (`ming0531/ForceEdit/…`) |
+|---|---|---|---|---|
+| FLUX.2-klein 4B / 9B | `Flux2` | `ReferenceLatent` | latent | `flux2_klein_4b`, `flux2_klein_9b` |
+| flux-3-image-klein | `Flux3` | `ReferenceLatent` | latent | `flux3_image_klein` |
+| FLUX.1-Kontext-dev | `Flux` | `ReferenceLatent` | latent | `flux1_kontext_dev` |
+| Fibo-2.0-edit-turbo | `Fibo2` | `TextEncodeFibo2` + Set Reference Latent | latent | `fibo_20_edit_turbo` |
+| Qwen-Image-Edit-2511 | `QwenImage` | `TextEncodeQwenImageEditPlus` (no VAE) + `ReferenceLatent` | dual encoder | `qwen_image_edit_2511` |
+| Qwen-Image-2.1 | `QwenImage21` | `TextEncodeQwenImage21` + Set Reference Latent | dual encoder | `qwen_image_21_turbo` |
+| JoyAI-Image-Edit | `JoyImage` | `TextEncodeJoyImageEdit` (no VAE) + `ReferenceLatent` | dual encoder | `joyai_image_edit` |
+| SenseNova-U1.5 / U1.6 | `SenseNovaU15` | `HiDream-O1 Reference Images` | pixel (VAE-free) | `sensenova_u15_8b`, `sensenova_u16_8b` |
+
+Other edit models that take their reference through `ReferenceLatent` fall back to the generic latent variant. GLM-Image isn't loadable in ComfyUI, so it isn't covered.
+
+**PAB variants:**
+- **Latent**: the anchor lives in the model's latent space, as in ForceEdit's `ForceEditSession`. These are the only backbones that support `passing = latent` and the `latent` detector (FLUX.2-format latents only).
+- **Dual encoder**: these editors also show the reference image to a vision-language encoder, so PAB keeps an RGB anchor alongside the latent one (`update_dual_encoder_anchors`).
+- **Pixel**: VAE-free models are anchored directly in RGB.
+
+## Install
+
+```bash
+cd ComfyUI/custom_nodes
+git clone <this repo> ComfyUI-ForceEdit
+pip install -r ComfyUI-ForceEdit/requirements.txt
+```
+
+## Nodes
+
+- **ForceEdit Multi-Turn Sampler**: a whole chain in one node.
+  - Instructions go one per line, or as ForceEdit chain JSON.
+  - Each turn blends, encodes with the backbone's own edit encoder, samples, decodes and commits.
+  - Turn *i* uses `seed + 1009·i`, like ForceEdit's `run_chain`.
+  - Choose the `flux2` scheduler for FLUX.2-klein; it is the resolution-aware schedule ForceEdit samples with.
+  - Use `output = final` for long chains.
+- **ForceEdit PAB Init / Blend / Commit**: the same loop, one turn at a time, so you can inspect, mask or change models between turns.
+  - Init: source → `pab`.
+  - Blend: `pab` → anchored `reference_latent` and `reference_image`. Wire these into the backbone's edit encoder; the latent also serves as the sampler's latent at denoise 1.0.
+  - Commit: `pab` + decoded output (+ sampler latent, VAE, optional `edit_mask`) → next `pab`, the turn's image, the committed-edit mask, and `was_reset`.
+  - The `pab` state is never modified in place, so re-running a later turn with a new prompt is safe.
+- **ForceEdit Set Reference Latent**: Qwen-Image-2.1 and Fibo 2.0 encode their reference image themselves and need their VAE connected to do it. This node swaps the latent they produced for the exact PAB-blended one. For Qwen-Image-Edit-2511 and JoyAI, leave the encoder's VAE input empty (so it adds no reference latent) and attach PAB Blend's latent with ComfyUI's ReferenceLatent instead.
+- **ForceEdit DSF LoRA Loader**: takes a file from `models/loras`, or a Hugging Face source such as `ming0531/ForceEdit/flux2_klein_9b` (downloaded once into `models/loras/forceedit/`). Logs how many LoRA modules mapped onto the model.
+- **ForceEdit PAB Preview**: tints the committed edit.
+
+`lambda_anchor = 0` turns PAB off, which gives a vanilla chain for A/B comparison.
+
+## Example workflows
+
+`example_workflows/` holds one chain per backbone plus two hand-wired per-turn graphs (FLUX.2-klein, and Qwen-Image-Edit-2511 wired with an empty-VAE encoder plus ReferenceLatent). They use the model files from ComfyUI's official templates for each backbone. Drag a file onto the canvas, and set `source.png` to your image. Regenerate them with `python scripts/build_example_workflows.py`.
+
+## Tests
+
+```bash
+COMFYUI_PATH=/path/to/ComfyUI python -m pytest tests
+```
+
+The tests need no model weights: stand-in VAEs and samplers exercise every PAB path. Without `COMFYUI_PATH` the node-level tests are skipped.
+
+## Credits
+
+`forceedit_nodes/vendor/forceedit/` holds unmodified copies of ForceEdit's `config.py`, `pab.py` and `image_ops.py` (Apache-2.0); see `NOTICE`. Refresh them with `python scripts/sync_vendor.py /path/to/ForceEdit`. If you use ForceEdit, please cite the ForceEdit paper.
