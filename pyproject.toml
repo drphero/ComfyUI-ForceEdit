@@ -1,7 +1,7 @@
 [project]
 name = "comfyui-forceedit"
 description = "ForceEdit for ComfyUI: Progressive Anchor Blending and DSF LoRAs for long multi-turn image editing on FLUX.2/3-klein, Kontext, Fibo 2.0, Qwen-Image-Edit, JoyAI and SenseNova."
-version = "0.1.0"
+version = "0.1.1"
 license = {file = "LICENSE"}
 requires-python = ">=3.10"
 dependencies = ["opencv-python-headless>=4.9.0"]
