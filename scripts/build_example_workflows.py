@@ -5,16 +5,20 @@ Usage: python scripts/build_example_workflows.py [http://127.0.0.1:8188 | object
 
 Widget order comes from a running ComfyUI's /object_info (with this node pack installed), or a saved
 copy of it. Model filenames, steps, CFG and model patches follow each backbone's official ComfyUI
-template. DSF LoRAs come from Hugging Face ming0531/ForceEdit/<backbone>.
+template. DSF LoRAs are ForceEdit's, converted for ComfyUI's own LoRA loader (scripts/convert_loras.py) and
+hosted at LORA_REPO; each LoRA node carries its download link and ForceEdit's recommended strength.
 """
 import json
 import sys
 import urllib.request
 from pathlib import Path
 
+from convert_loras import BACKBONES
+
 OUT = Path(__file__).resolve().parent.parent / "example_workflows"
 WIDGET_TYPES = {"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO"}
 OBJECT_INFO = {}
+LORA_REPO = "theunlikely/ForceEdit-ComfyUI"
 
 
 def load_object_info(source):
@@ -124,6 +128,8 @@ def to_ui(api, lanes=None, lane_titles=None):
         nodes[nid] = {"id": int(nid), "type": kind, "pos": [0, 0], "size": [360, height], "flags": {}, "order": order,
                       "mode": 0, "inputs": slots, "outputs": outputs,
                       "properties": {"Node name for S&R": kind}, "widgets_values": widgets}
+        if node.get("_models"):
+            nodes[nid]["properties"]["models"] = node["_models"]  # the frontend offers to download missing ones
         if node["_meta"]["title"] != kind:
             nodes[nid]["title"] = node["_meta"]["title"]
     for nid, node in nodes.items():
@@ -175,9 +181,11 @@ class Graph:
         self.lane = 0
         self.lane_titles = {}
 
-    def add(self, class_type, title=None, **inputs):
+    def add(self, class_type, title=None, models=None, **inputs):
         node_id = str(len(self.nodes) + 1)
         self.nodes[node_id] = {"class_type": class_type, "inputs": inputs, "_meta": {"title": title or class_type}}
+        if models:
+            self.nodes[node_id]["_models"] = models
         self.lanes[node_id] = self.lane
         return node_id
 
@@ -187,8 +195,11 @@ class Graph:
 
 
 def lora(g, model, subfolder):
-    return [g.add("ForceEditLoraLoader", "ForceEdit DSF LoRA", model=model, lora_name="none",
-                  hf_source=f"ming0531/ForceEdit/{subfolder}", strength=0.75), 0]
+    backbone = BACKBONES[subfolder]
+    name = backbone.output_name
+    url = f"https://huggingface.co/{LORA_REPO}/resolve/main/{name}"
+    return [g.add("LoraLoaderModelOnly", "ForceEdit DSF LoRA", models=[{"name": name, "url": url, "directory": "loras"}],
+                  model=model, lora_name=name, strength_model=backbone.strength), 0]
 
 
 def standard_loaders(g, unet, clip, clip_type, vae, lora_subfolder):
@@ -232,8 +243,10 @@ def load_backbone(g, key):
         return [g.add("CFGNorm", model=model, strength=1.0), 0], clip, vae
     if key == "sensenova_u16":
         ckpt = g.add("CheckpointLoaderSimple", ckpt_name="sensenova_u1.6_8b_mot_int8_convrot.safetensors")
-        model = [g.add("LoraLoaderModelOnly", "SenseNova 8-step LoRA", model=[ckpt, 0],
-                       lora_name="sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors", strength_model=1.0), 0]
+        step_lora = "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors"
+        model = [g.add("LoraLoaderModelOnly", "SenseNova 8-step LoRA", model=[ckpt, 0], lora_name=step_lora,
+                       strength_model=1.0, models=[{"name": step_lora, "directory": "loras",
+                                                    "url": f"https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/loras/{step_lora}"}]), 0]
         return lora(g, model, "sensenova_u16_8b"), [ckpt, 1], [ckpt, 2]
     raise KeyError(key)
 

@@ -138,14 +138,14 @@
     },
     {
       "id": 2,
-      "type": "ForceEditLoraLoader",
+      "type": "LoraLoaderModelOnly",
       "pos": [
         420,
         0
       ],
       "size": [
         360,
-        190
+        164
       ],
       "flags": {},
       "order": 4,
@@ -167,12 +167,18 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "ForceEditLoraLoader"
+        "Node name for S&R": "LoraLoaderModelOnly",
+        "models": [
+          {
+            "name": "forceedit_flux3_image_klein.safetensors",
+            "url": "https://huggingface.co/theunlikely/ForceEdit-ComfyUI/resolve/main/forceedit_flux3_image_klein.safetensors",
+            "directory": "loras"
+          }
+        ]
       },
       "widgets_values": [
-        "none",
-        "ming0531/ForceEdit/flux3_image_klein",
-        0.75
+        "forceedit_flux3_image_klein.safetensors",
+        1.0
       ],
       "title": "ForceEdit DSF LoRA"
     },

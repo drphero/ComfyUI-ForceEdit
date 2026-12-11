@@ -116,7 +116,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "LoraLoaderModelOnly"
+        "Node name for S&R": "LoraLoaderModelOnly",
+        "models": [
+          {
+            "name": "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
+            "directory": "loras",
+            "url": "https://huggingface.co/Comfy-Org/SenseNova-U1/resolve/main/loras/sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors"
+          }
+        ]
       },
       "widgets_values": [
         "sensenova_u1.6_8b_mot_8step_lora_bf16.safetensors",
@@ -126,14 +133,14 @@
     },
     {
       "id": 3,
-      "type": "ForceEditLoraLoader",
+      "type": "LoraLoaderModelOnly",
       "pos": [
         840,
         0
       ],
       "size": [
         360,
-        190
+        164
       ],
       "flags": {},
       "order": 3,
@@ -155,12 +162,18 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "ForceEditLoraLoader"
+        "Node name for S&R": "LoraLoaderModelOnly",
+        "models": [
+          {
+            "name": "forceedit_sensenova_u16_8b.safetensors",
+            "url": "https://huggingface.co/theunlikely/ForceEdit-ComfyUI/resolve/main/forceedit_sensenova_u16_8b.safetensors",
+            "directory": "loras"
+          }
+        ]
       },
       "widgets_values": [
-        "none",
-        "ming0531/ForceEdit/sensenova_u16_8b",
-        0.75
+        "forceedit_sensenova_u16_8b.safetensors",
+        1.0
       ],
       "title": "ForceEdit DSF LoRA"
     },

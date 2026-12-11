@@ -149,14 +149,14 @@
     },
     {
       "id": 2,
-      "type": "ForceEditLoraLoader",
+      "type": "LoraLoaderModelOnly",
       "pos": [
         420,
         0
       ],
       "size": [
         360,
-        190
+        164
       ],
       "flags": {},
       "order": 4,
@@ -181,12 +181,18 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "ForceEditLoraLoader"
+        "Node name for S&R": "LoraLoaderModelOnly",
+        "models": [
+          {
+            "name": "forceedit_fibo_20_edit_turbo.safetensors",
+            "url": "https://huggingface.co/theunlikely/ForceEdit-ComfyUI/resolve/main/forceedit_fibo_20_edit_turbo.safetensors",
+            "directory": "loras"
+          }
+        ]
       },
       "widgets_values": [
-        "none",
-        "ming0531/ForceEdit/fibo_20_edit_turbo",
-        0.75
+        "forceedit_fibo_20_edit_turbo.safetensors",
+        1.0
       ],
       "title": "ForceEdit DSF LoRA"
     },

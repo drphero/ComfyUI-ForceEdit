@@ -11,10 +11,9 @@ from conftest import COMFYUI
 pytestmark = pytest.mark.skipif(COMFYUI is None, reason="set COMFYUI_PATH to a ComfyUI checkout")
 
 if COMFYUI:
-    import comfy.lora
     import nodes
 
-    from forceedit_nodes import chain_node, lora_node, pab_nodes
+    from forceedit_nodes import chain_node, pab_nodes
     from forceedit_nodes.chain_node import ForceEditMultiTurnSampler, parse_instructions
     from forceedit_nodes.pab_nodes import set_reference_latent
 
@@ -22,13 +21,13 @@ from test_state import AffineFormat, fake_vae, local_edit, source
 
 ALL_NODES = [
     "ForceEditPABInit", "ForceEditPABBlend", "ForceEditSetReferenceLatent", "ForceEditPABCommit",
-    "ForceEditPABPreview", "ForceEditMultiTurnSampler", "ForceEditLoraLoader",
+    "ForceEditPABPreview", "ForceEditMultiTurnSampler",
 ]
 
 
 def test_every_node_schema_builds():
     for name in ALL_NODES:
-        module = chain_node if name == "ForceEditMultiTurnSampler" else lora_node if name == "ForceEditLoraLoader" else pab_nodes
+        module = chain_node if name == "ForceEditMultiTurnSampler" else pab_nodes
         schema = getattr(module, name).define_schema()
         schema.finalize()  # gives unnamed outputs their ids, as ComfyUI does at load
         schema.validate()
@@ -138,17 +137,6 @@ def test_pab_nodes_wire_together():
     assert preview.shape == out.shape
 
 
-def test_lora_falls_back_to_the_diffusers_transformer_prefix(monkeypatch):
-    target = {"diffusion_model.blocks.0.attn": "diffusion_model.blocks.0.attn.weight"}
-    monkeypatch.setattr(comfy.lora, "model_lora_keys_unet", lambda model, key_map: dict(target))
-    sd = {
-        "transformer.blocks.0.attn.lora_A.weight": torch.randn(4, 16),
-        "transformer.blocks.0.attn.lora_B.weight": torch.randn(16, 4),
-    }
-    patches, total = lora_node.map_lora(stub_model(), sd)
-    assert total == 1 and list(patches) == ["diffusion_model.blocks.0.attn.weight"]
-    assert "transformer.blocks.0.attn.lora_A.weight" in sd, "caller's state dict untouched"
-
 
 def _comfy_node_ids():
     ids = set(nodes.NODE_CLASS_MAPPINGS)
@@ -166,8 +154,7 @@ def test_example_workflows_are_wired_to_real_nodes():
     """They must be UI-format workflows (the templates menu can't open API-format files), wired consistently,
     with our nodes' slots and widget values matching their schemas."""
     known = _comfy_node_ids()
-    ours = {name: (chain_node if name == "ForceEditMultiTurnSampler" else lora_node if name == "ForceEditLoraLoader"
-                   else pab_nodes) for name in ALL_NODES}
+    ours = {name: chain_node if name == "ForceEditMultiTurnSampler" else pab_nodes for name in ALL_NODES}
     paths = sorted((Path(__file__).parent.parent / "example_workflows").glob("*.json"))
     assert paths
     for path in paths:
@@ -220,76 +207,3 @@ def test_dual_encoders_take_the_blended_latent_via_reference_latent(family):
         assert len(refs) == 1 and refs[0] is ref_latent
     if family == "qwen_image":
         assert pos[0][1]["reference_latents_method"] == "index_timestep_zero"
-
-
-def test_lora_maps_split_projections_onto_fused_attention_weights(monkeypatch):
-    """Fibo 2.0 in ComfyUI fuses q/k/v (and the perceiver's k/v); a diffusers LoRA must land on row slices."""
-    d = 8
-    model_sd = {
-        "diffusion_model.layers.0.attention.qkv.weight": torch.zeros(3 * d, d),
-        "diffusion_model.layers.0.attention.out.weight": torch.zeros(d, d),
-        "diffusion_model.perceiver.layers.0.self_attention.to_kv.weight": torch.zeros(2 * d, d),
-        "diffusion_model.perceiver.layers.0.self_attention.to_q.weight": torch.zeros(d, d),
-        "diffusion_model.x_embedder.weight": torch.zeros(d, d),  # top-level weights have no parent module
-    }
-    monkeypatch.setattr(comfy.lora, "model_lora_keys_unet",
-                        lambda model, key_map: {k[:-len(".weight")]: k for k in model_sd})
-    model = stub_model()
-    model.model.state_dict = lambda: model_sd
-    sd = {}
-    for mod in ("layers.0.attention.to_q", "layers.0.attention.to_k", "layers.0.attention.to_v",
-                "layers.0.attention.to_out.0", "perceiver.layers.0.self_attention.to_q",
-                "perceiver.layers.0.self_attention.to_k", "perceiver.layers.0.self_attention.to_v"):
-        sd[f"transformer.{mod}.lora_A.weight"] = torch.randn(2, d)
-        sd[f"transformer.{mod}.lora_B.weight"] = torch.randn(d, 2)
-    patches, total = lora_node.map_lora(model, sd)
-    assert total == 7 and len(patches) == 7
-    qkv = "diffusion_model.layers.0.attention.qkv.weight"
-    kv = "diffusion_model.perceiver.layers.0.self_attention.to_kv.weight"
-    assert {(qkv, (0, 0, d)), (qkv, (0, d, d)), (qkv, (0, 2 * d, d)), (kv, (0, 0, d)), (kv, (0, d, d))} <= set(patches)
-    assert "diffusion_model.layers.0.attention.out.weight" in patches
-
-
-def test_lora_names_from_peft_and_sensenova_training_map_onto_comfy_modules(monkeypatch):
-    model_sd = {
-        "diffusion_model.double_blocks.0.attn.img_attn_qkv.weight": torch.zeros(24, 8),  # JoyAI, unfused name
-        "diffusion_model.layers.0.self_attn.q_proj.weight": torch.zeros(8, 8),  # SenseNova generation expert
-        "diffusion_model.layers.0.mlp.gate_proj.weight": torch.zeros(8, 8),
-    }
-    monkeypatch.setattr(comfy.lora, "model_lora_keys_unet",
-                        lambda model, key_map: {k[:-len(".weight")]: k for k in model_sd})
-    model = stub_model()
-    model.model.state_dict = lambda: model_sd
-    sd = {}
-    for mod, out in (("transformer.base_model.model.double_blocks.0.attn.img_attn_qkv", 24),
-                     ("layers.0.self_attn.q_proj_mot_gen", 8), ("layers.0.mlp_mot_gen.gate_proj", 8)):
-        sd[f"{mod}.lora_A.weight"] = torch.randn(2, 8)
-        sd[f"{mod}.lora_B.weight"] = torch.randn(out, 2)
-    patches, total = lora_node.map_lora(model, sd)
-    assert total == 3 and set(patches) == set(model_sd)
-
-
-def test_lora_maps_diffusers_flux3_names_onto_bfl_blocks(monkeypatch):
-    d = 8
-    model_sd = {
-        "diffusion_model.content_mode_blocks.image.0.qkv.weight": torch.zeros(3 * d, d),
-        "diffusion_model.content_mode_blocks.image.0.attn_out.weight": torch.zeros(d, d),
-        "diffusion_model.single_blocks.0.qkv.weight": torch.zeros(3 * d, d),
-        "diffusion_model.txt_mode_blocks.0.attn_out.weight": torch.zeros(d, d),
-    }
-    monkeypatch.setattr(comfy.lora, "model_lora_keys_unet",
-                        lambda model, key_map: {k[:-len(".weight")]: k for k in model_sd})
-    model = stub_model()
-    model.model.state_dict = lambda: model_sd
-    sd = {}
-    for mod in ("mode_blocks.image.0.attn.to_q", "mode_blocks.image.0.attn.to_k", "mode_blocks.image.0.attn.to_v",
-                "mode_blocks.image.0.attn.to_out.0", "single_transformer_blocks.0.attn.to_v",
-                "txt_mode_blocks.0.attn.to_out.0"):
-        sd[f"transformer.{mod}.lora_A.weight"] = torch.randn(2, d)
-        sd[f"transformer.{mod}.lora_B.weight"] = torch.randn(d, 2)
-    patches, total = lora_node.map_lora(model, sd)
-    qkv = "diffusion_model.content_mode_blocks.image.0.qkv.weight"
-    assert total == 6 and len(patches) == 6
-    assert {(qkv, (0, 0, d)), (qkv, (0, d, d)), (qkv, (0, 2 * d, d)),
-            ("diffusion_model.single_blocks.0.qkv.weight", (0, 2 * d, d))} <= set(patches)
-    assert "diffusion_model.txt_mode_blocks.0.attn_out.weight" in patches, "txt_mode_blocks is not a mode_blocks rename"
