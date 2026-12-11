@@ -95,6 +95,9 @@ def default_value(spec, options):
 
 
 NOTE_HEIGHT = 640
+# Opening view: ComfyUI otherwise fits the whole graph, which for the per-turn graphs is a zoom too low to draw
+# note text. Margins clear the sidebar and top bar that overlap the canvas.
+START_SCALE, START_MARGIN = 0.75, 90
 
 
 def to_ui(api, lanes=None, lane_titles=None, notes=()):
@@ -212,9 +215,14 @@ def to_ui(api, lanes=None, lane_titles=None, notes=()):
                            "bounding": [-30, lane_y - 80, right + 60, bottom - lane_y + 110],
                            "color": "#3f789e", "font_size": 24, "flags": {}})
         lane_y = bottom + 160
+    extra = {}
+    if notes:  # open on the notes and the setup row
+        left = 480 * len(notes)
+        extra["ds"] = {"scale": START_SCALE,
+                       "offset": [left + START_MARGIN / START_SCALE, START_MARGIN / START_SCALE]}
     return {"last_node_id": max([int(n) for n in api] + note_ids), "last_link_id": len(links),
             "nodes": list(nodes.values()),
-            "links": links, "groups": groups, "config": {}, "extra": {}, "version": 0.4}
+            "links": links, "groups": groups, "config": {}, "extra": extra, "version": 0.4}
 
 # examples/example_chain.json from ForceEdit: local edits with keep turns in between.
 CHAIN = "\n".join([

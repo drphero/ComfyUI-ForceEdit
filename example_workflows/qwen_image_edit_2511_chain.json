@@ -512,6 +512,14 @@
   ],
   "groups": [],
   "config": {},
-  "extra": {},
+  "extra": {
+    "ds": {
+      "scale": 0.75,
+      "offset": [
+        1080.0,
+        120.0
+      ]
+    }
+  },
   "version": 0.4
 }
