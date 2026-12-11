@@ -5,12 +5,19 @@ version = "0.1.0"
 license = {file = "LICENSE"}
 requires-python = ">=3.10"
 dependencies = ["opencv-python-headless>=4.9.0"]
+classifiers = [
+    "Operating System :: OS Independent",
+    "Environment :: GPU :: NVIDIA CUDA",
+]
 
 [project.urls]
 Repository = "https://github.com/drphero/ComfyUI-ForceEdit"
+Documentation = "https://github.com/drphero/ComfyUI-ForceEdit#readme"
+"Bug Tracker" = "https://github.com/drphero/ComfyUI-ForceEdit/issues"
 
 [tool.comfy]
 PublisherId = ""
-DisplayName = "ComfyUI-ForceEdit"
+DisplayName = "ForceEdit"
 Icon = ""
+requires-comfyui = ">=0.48.2"
 includes = []

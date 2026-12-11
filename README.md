@@ -6,7 +6,7 @@ Native ComfyUI nodes for [ForceEdit](https://github.com/ming053l/ForceEdit), a m
 
 They run on ComfyUI's own model loaders, samplers and memory management, so no diffusers pipeline is involved.
 
-Requires ComfyUI ≥ 0.46.
+Requires ComfyUI ≥ 0.48.2.
 
 ## Status
 
@@ -78,7 +78,11 @@ python scripts/convert_loras.py --comfyui /path/to/ComfyUI --out ./forceedit-com
 
 `example_workflows/` holds two workflows per backbone: `<backbone>_chain` runs the whole chain in one Multi-Turn Sampler, and `<backbone>_per_turn` wires each turn by hand (one titled group per turn) with that backbone's own edit conditioning, so you can inspect, mask or change a turn. The per-turn graphs show each wiring from the table above: ReferenceLatent for the FLUX family, an encoder without a VAE plus ReferenceLatent for Qwen-Image-Edit-2511 and JoyAI, Set Reference Latent for Qwen-Image-2.1 and Fibo 2.0, and HiDream-O1 Reference Images into SenseNova Conditioning for SenseNova. They use the model files from ComfyUI's official templates for each backbone. Each workflow has two notes: model links (sizes and where each file goes) and usage. ComfyUI offers to download any missing model file, except those from gated repos (FLUX.2-klein-9B and flux-3-image-klein): accept their license on Hugging Face and download them yourself. Open them from the Templates menu (under Extensions → ComfyUI-ForceEdit) or drag a file onto the canvas, then set `source.png` to your image. To regenerate them, run `python scripts/build_example_workflows.py <ComfyUI URL>` against a running ComfyUI with this pack installed; it reads widget order from `/object_info`.
 
-## Tests
+## Development
+
+`scripts/` (LoRA conversion, workflow generation, vendor sync) and `tests/` are in the GitHub repo only; the Comfy Registry package leaves them out (`.comfyignore`). Pushing a `pyproject.toml` change to `main` publishes a new version to the registry through `.github/workflows/publish_action.yml`, which needs a `REGISTRY_ACCESS_TOKEN` secret holding a registry publishing key.
+
+### Tests
 
 ```bash
 COMFYUI_PATH=/path/to/ComfyUI python -m pytest tests

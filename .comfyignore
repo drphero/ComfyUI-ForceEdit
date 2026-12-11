@@ -1,0 +1,4 @@
+# Left out of the Comfy Registry package: developer tools and tests, which live in the GitHub repo.
+.github/
+scripts/
+tests/
